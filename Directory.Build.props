@@ -13,6 +13,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Deterministic>true</Deterministic>
+
+    <!-- This repository uses SHA-256 object IDs. SourceLink only accepts 40-character SHA-1 commit
+         hashes and fails every build with "SourceRoot.RevisionId ... is not a valid commit hash".
+         Re-enable it once SourceLink supports SHA-256 repositories. -->
+    <EnableSourceLink>false</EnableSourceLink>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">

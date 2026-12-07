@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Obliterator.App.Services;
 using Obliterator.Core;
+using Obliterator.Core.Integration;
 using Obliterator.Core.Settings;
 using Obliterator.Core.Trash;
 
@@ -16,6 +17,7 @@ internal static class OsTerms
     public static string Computer => IsWindows ? "PC" : "computer";
     public static string FileManager => IsWindows ? "File Explorer" : "your file manager";
     public static string DiskEncryption => IsWindows ? "BitLocker" : "LUKS";
+    public static string Launcher => IsWindows ? "Start menu" : "app launcher";
 
     /// <summary>"A", "A and B", "A, B and C".</summary>
     public static string JoinAnd(IReadOnlyList<string> items) => items.Count switch
@@ -36,6 +38,154 @@ public abstract class OnboardingStep : ObservableObject
 
     /// <summary>Called every time the step comes into view.</summary>
     public virtual void OnShown() { }
+}
+
+/// <summary>
+/// Comes before everything else when Obliterator runs from somewhere other than its install location, which
+/// usually means straight from the download. Installing copies it to a per-user folder, registers it like any
+/// other app and restarts from there; the user can also keep running this copy as it is.
+/// </summary>
+public sealed partial class InstallStep : OnboardingStep
+{
+    private readonly AppServices _services;
+    /// <summary>The hand-over failed, so the setup carries on in this process instead.</summary>
+    private bool _carryOnHere;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ContinueText))] private bool _isBusy;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasError))] private string? _error;
+
+    internal InstallStep(AppServices services, InstallOffer offer)
+    {
+        _services = services;
+        Offer = offer;
+        string self = SystemIntegration.CurrentExecutable;
+        string installPath = services.Integration.InstallPath;
+        InstallFolder = Path.GetDirectoryName(installPath) ?? installPath;
+        FileName = Path.GetFileName(self);
+        // Version first: the folder is often long enough to be trimmed.
+        FromDetail = $"Version {offer.RunningVersion} · {Path.GetDirectoryName(self)}";
+        ToTitle = IsOpenInstalled && offer.InstalledVersion is { } installed ? $"Obliterator {installed}" : $"Obliterator {offer.RunningVersion}";
+        Registrations = OsTerms.IsWindows ? ["Start menu", "Settings › Apps", "Win+R: obliterator"] : ["App launcher", "~/.local/bin"];
+    }
+
+    public InstallOffer Offer { get; }
+    public bool IsOpenInstalled => Offer.Kind == InstallOfferKind.OpenInstalled;
+    public bool HasError => Error is not null;
+
+    public override string ContinueText => (IsBusy, _carryOnHere, Offer.Kind) switch
+    {
+        (true, _, InstallOfferKind.OpenInstalled) => "Opening…",
+        (true, _, InstallOfferKind.Update) => "Updating…",
+        (true, _, _) => "Installing…",
+        (_, true, _) => "Continue",
+        (_, _, InstallOfferKind.Update) => $"Update to {Offer.RunningVersion}",
+        (_, _, InstallOfferKind.OpenInstalled) => "Open installed copy",
+        _ => "Install",
+    };
+
+    public string DeclineText => IsOpenInstalled ? "Use this copy" : "Run without installing";
+
+    public string Eyebrow => Offer.Kind switch
+    {
+        InstallOfferKind.Update => "UPDATE",
+        InstallOfferKind.OpenInstalled => "ALREADY INSTALLED",
+        _ => "BEFORE YOU START",
+    };
+
+    public string Headline => Offer.Kind switch
+    {
+        InstallOfferKind.Update => "Update Obliterator?",
+        InstallOfferKind.OpenInstalled => "Obliterator is already installed.",
+        _ => "Install Obliterator?",
+    };
+
+    public string Lead => Offer.Kind switch
+    {
+        InstallOfferKind.Update =>
+            (Offer.InstalledVersion is { } v ? $"Version {v} is installed on this {OsTerms.Computer}." : $"An older copy is installed on this {OsTerms.Computer}.") +
+            $" Updating replaces it with this download ({Offer.RunningVersion}). Your settings and history stay as they are.",
+        InstallOfferKind.OpenInstalled => Offer.InstalledIsNewer
+            ? $"This {OsTerms.Computer} already has version {Offer.InstalledVersion}, which is newer than this download ({Offer.RunningVersion}). " +
+              "Open the installed copy instead, so there's only one Obliterator to keep track of."
+            : $"This download is the version that's already installed ({Offer.RunningVersion}). " +
+              "Open the installed copy instead, so there's only one Obliterator to keep track of.",
+        _ => $"You're running Obliterator straight from the file you downloaded. Installing takes a moment and makes it a regular app on this {OsTerms.Computer}.",
+    };
+
+    public string LauncherTitle => OsTerms.IsWindows ? "In the Start menu and Settings › Apps" : "In your app launcher";
+    public string LauncherText => OsTerms.IsWindows
+        ? "Open it like any other app, and uninstall it from Settings › Apps whenever you like."
+        : "Open it like any other app. To remove it later, run obliterator --uninstall.";
+    public string ShortcutsText =>
+        $"The right-click menu and starting with your {OsTerms.Computer} use the installed copy, so you can delete the download.";
+    public string FolderText => $"Installed in {InstallFolder}.";
+    public string FootNote => Offer.Kind switch
+    {
+        InstallOfferKind.OpenInstalled => "This copy closes and the installed one opens in its place.",
+        InstallOfferKind.Update => "Obliterator closes, in the tray too, and restarts with the new version. You can delete the downloaded file afterwards.",
+        _ => "Obliterator restarts from its new location. You can delete the downloaded file afterwards.",
+    };
+
+    // The picture on the right: this file, an arrow, and the app where it ends up.
+    public string FileName { get; }
+    public string FromDetail { get; }
+    public string ToTitle { get; }
+    public string InstallFolder { get; }
+    public IReadOnlyList<string> Registrations { get; }
+
+    /// <summary>
+    /// Installs (unless the installed copy is to be opened as it is) and hands over to the installed copy, which
+    /// closes this process. Returns true only when the setup should carry on here instead: after a failed
+    /// hand-over the user gets a "Continue" button rather than a retry loop.
+    /// </summary>
+    internal async Task<bool> RunAsync()
+    {
+        if (_carryOnHere) return true;
+        Error = null;
+        var integration = _services.Integration;
+        string target = integration.InstallPath;
+        IsBusy = true;
+
+        if (Offer.Kind != InstallOfferKind.OpenInstalled)
+        {
+            try
+            {
+                if (_services.ActiveOperations > 0) throw new InvalidOperationException("Wait for the running shred to finish first.");
+                byte[]? icon = App.LoadIconPng();
+                await Task.Run(() =>
+                {
+                    integration.Install(icon, Brand.Version);
+                    // Shortcuts that are already on follow the app to its new home.
+                    if (SetupStep.SafeGet(integration.IsContextMenuEnabled)) integration.SetContextMenu(true, target);
+                    if (SetupStep.SafeGet(integration.IsStartAtLoginEnabled)) integration.SetStartAtLogin(true, target);
+                });
+            }
+            catch (Exception ex)
+            {
+                IsBusy = false;
+                Error = $"Couldn't install: {ex.Message.TrimEnd('.')}. You can keep using this copy and install it later from Integrations.";
+                return false;
+            }
+        }
+
+        try
+        {
+            App.Current!.HandOverTo(target);
+            return false; // this process is on its way out
+        }
+        catch (Exception ex)
+        {
+            _carryOnHere = true;
+            IsBusy = false; // also refreshes ContinueText, now "Continue"
+            Error = IsOpenInstalled
+                ? $"Couldn't open the installed copy ({ex.Message.TrimEnd('.')}). Continue to use this one."
+                : $"Installed, but the installed copy didn't start ({ex.Message.TrimEnd('.')}). Continue here for now and open Obliterator from the {OsTerms.Launcher} next time.";
+            return false;
+        }
+    }
+
+    /// <summary>Keeps running this copy and stops asking for it. A newly downloaded copy (another path) asks again.</summary>
+    internal void Decline() => _services.Store.Update(s => s.InstallDeclinedFor = SystemIntegration.CurrentExecutable);
 }
 
 public sealed class WelcomeStep : OnboardingStep

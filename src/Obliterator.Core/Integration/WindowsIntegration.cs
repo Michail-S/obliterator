@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 using System.Runtime.Versioning;
@@ -22,6 +23,8 @@ public sealed partial class WindowsIntegration : SystemIntegration
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string RunValue = "Obliterator";
     private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Obliterator";
+    // Lets Win+R, the address bar and "start obliterator" find the app by name without it being on PATH.
+    private const string AppPathsKey = @"Software\Microsoft\Windows\CurrentVersion\App Paths\Obliterator.exe";
 
     public override string InstallPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Obliterator", "Obliterator.exe");
@@ -79,20 +82,40 @@ public sealed partial class WindowsIntegration : SystemIntegration
         else key.DeleteValue(RunValue, throwOnMissingValue: false);
     }
 
-    public override void Install(byte[]? iconPng)
+    public override string? InstalledVersion()
+    {
+        if (!IsInstalled) return null;
+        using var key = Registry.CurrentUser.OpenSubKey(UninstallKey);
+        return key?.GetValue("DisplayVersion") as string;
+    }
+
+    public override void Install(byte[]? iconPng, string version)
     {
         CopyExecutable(InstallPath);
+        string dir = Path.GetDirectoryName(InstallPath)!;
         TryCreateShortcut(StartMenuShortcut, InstallPath, "Securely shred files and empty the Recycle Bin");
 
-        using var key = Registry.CurrentUser.CreateSubKey(UninstallKey);
-        key.SetValue("DisplayName", "Obliterator");
-        key.SetValue("Publisher", "Obliterator");
-        key.SetValue("DisplayIcon", $"\"{InstallPath}\",0");
-        key.SetValue("InstallLocation", Path.GetDirectoryName(InstallPath)!);
-        key.SetValue("UninstallString", $"\"{InstallPath}\" --uninstall");
-        key.SetValue("NoModify", 1, RegistryValueKind.DWord);
-        key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
-        try { key.SetValue("EstimatedSize", (int)(new FileInfo(InstallPath).Length / 1024), RegistryValueKind.DWord); } catch { }
+        // The entry in Settings › Apps (and the classic Programs and Features).
+        using (var key = Registry.CurrentUser.CreateSubKey(UninstallKey))
+        {
+            key.SetValue("DisplayName", "Obliterator");
+            key.SetValue("DisplayVersion", version);
+            key.SetValue("Publisher", "Obliterator");
+            key.SetValue("Comments", "Securely shred files and empty the Recycle Bin");
+            key.SetValue("DisplayIcon", $"\"{InstallPath}\",0");
+            key.SetValue("InstallLocation", dir);
+            key.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+            key.SetValue("UninstallString", $"\"{InstallPath}\" --uninstall");
+            key.SetValue("NoModify", 1, RegistryValueKind.DWord);
+            key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+            try { key.SetValue("EstimatedSize", (int)(new FileInfo(InstallPath).Length / 1024), RegistryValueKind.DWord); } catch { }
+        }
+
+        using (var appPath = Registry.CurrentUser.CreateSubKey(AppPathsKey))
+        {
+            appPath.SetValue(null, InstallPath);
+            appPath.SetValue("Path", dir);
+        }
     }
 
     public override void Uninstall()
@@ -101,6 +124,7 @@ public sealed partial class WindowsIntegration : SystemIntegration
         SetStartAtLogin(false, "");
         try { File.Delete(StartMenuShortcut); } catch { }
         Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, throwOnMissingSubKey: false);
+        Registry.CurrentUser.DeleteSubKeyTree(AppPathsKey, throwOnMissingSubKey: false);
         if (!IsRunningFromInstallLocation)
         {
             try { File.Delete(InstallPath); } catch { }

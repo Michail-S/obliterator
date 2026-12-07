@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Obliterator.App.Services;
+using Obliterator.Core.Integration;
 using Obliterator.Core.Settings;
 
 namespace Obliterator.App.ViewModels;
@@ -23,7 +24,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _engineOk;
     [ObservableProperty] private bool _engineFailed;
 
-    /// <summary>The first-run setup while it is showing. It covers the whole window below the app bar.</summary>
+    /// <summary>The install offer and/or first-run setup while showing. It covers the whole window below the app bar.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsOnboarding))] private OnboardingViewModel? _onboarding;
 
     public bool IsOnboarding => Onboarding is not null;
@@ -44,6 +45,7 @@ public sealed partial class MainViewModel : ObservableObject
         Settings = new SettingsViewModel(services);
         Settings.MethodChanged += Shred.SyncMethodFromSettings;
         Settings.IntroductionRequested += StartOnboarding;
+        Integrations.InstallRequested += StartInstall;
         services.Store.Changed += () => Avalonia.Threading.Dispatcher.UIThread.Post(UpdateBadge);
         services.HealthChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(UpdateEngineStatus);
         UpdateBadge();
@@ -51,11 +53,37 @@ public sealed partial class MainViewModel : ObservableObject
         CurrentPage = Shred;
     }
 
-    /// <summary>Shows the first-run setup over the window; does nothing if it is already showing.</summary>
+    /// <summary>
+    /// Shows what hasn't been dealt with yet: the offer to install, when running from a download the user hasn't
+    /// said no to, and the setup until it has been finished or skipped once.
+    /// </summary>
+    public void StartFirstRun()
+    {
+        if (Onboarding is not null) return;
+        var offer = _services.GetInstallOffer();
+        bool setupDone = _services.Store.Settings.OnboardingDone;
+        if (offer.Kind == InstallOfferKind.None && setupDone) return;
+        Show(new OnboardingViewModel(_services, offer, includeSetup: !setupDone));
+    }
+
+    /// <summary>The install offer on its own, asked for from Integrations; shown even if it was declined before.</summary>
+    public void StartInstall()
+    {
+        if (Onboarding is not null) return;
+        var offer = _services.GetInstallOffer(askAgain: true);
+        if (offer.Kind == InstallOfferKind.None) return;
+        Show(new OnboardingViewModel(_services, offer, includeSetup: false));
+    }
+
+    /// <summary>Replays the setup (Preferences); does nothing if something is already showing.</summary>
     public void StartOnboarding()
     {
         if (Onboarding is not null) return;
-        var setup = new OnboardingViewModel(_services);
+        Show(new OnboardingViewModel(_services));
+    }
+
+    private void Show(OnboardingViewModel setup)
+    {
         setup.Closed += () =>
         {
             Onboarding = null;
@@ -64,7 +92,8 @@ public sealed partial class MainViewModel : ObservableObject
             Autopilot.LoadFromSettings();
             Integrations.Load();
             Shred.SyncMethodFromSettings();
-            Page = Page.Shred;
+            // After the setup start on Home; a declined install offer goes back to wherever the user was.
+            if (setup.IncludesSetup) Page = Page.Shred;
         };
         Onboarding = setup;
     }

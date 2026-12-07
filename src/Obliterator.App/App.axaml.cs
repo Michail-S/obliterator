@@ -62,7 +62,8 @@ public partial class App : Application
             Instance?.SetHandler(lines => Dispatcher.UIThread.Post(() => OnRemoteMessage(lines)));
 
             bool interactive = !launch.Background && !(launch.QuickShred && launch.ShredPaths.Count > 0);
-            if (interactive && Services.Store.Settings.ShowSplash)
+            // After a hand-over the user has just watched the other copy's splash; don't make them sit through another.
+            if (interactive && Services.Store.Settings.ShowSplash && launch.HandoverFrom is null)
             {
                 _ = StartWithSplashAsync(launch.ShredPaths);
             }
@@ -288,9 +289,9 @@ public partial class App : Application
         if (_main is null)
         {
             _mainVm ??= new MainViewModel(Services);
-            // Until the setup has been finished or skipped once, it opens with the window. If the window was
-            // closed half-way to the tray, the view model still holds it and it reopens where it was left.
-            if (!Services.Store.Settings.OnboardingDone) _mainVm.StartOnboarding();
+            // The install offer and the setup open with the window until they've been dealt with. If the window
+            // was closed half-way to the tray, the view model still holds them and they reopen where they were left.
+            _mainVm.StartFirstRun();
             _main = new MainWindow { DataContext = _mainVm };
             _main.Closing += (_, e) =>
             {
@@ -380,6 +381,20 @@ public partial class App : Application
     {
         if (_tray is not null) { _tray.IsVisible = false; _tray.Dispose(); _tray = null; }
         _desktop?.Shutdown();
+    }
+
+    /// <summary>
+    /// Replaces this process with <paramref name="exe"/> (the installed copy). Throws if it can't be started,
+    /// in which case this process keeps running.
+    /// </summary>
+    public void HandOverTo(string exe)
+    {
+        if (Services.ActiveOperations > 0)
+            throw new InvalidOperationException("A shred is still running.");
+        // Updating while the old version runs (see Program.OffersUpdate): ask it to quit so the new one can take over.
+        if (Instance is { IsPrimary: false }) SingleInstance.TrySend(["QUIT"]);
+        Program.StartHandover(exe);
+        Quit();
     }
 
     public void ApplyTheme(string theme) =>

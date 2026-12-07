@@ -77,18 +77,11 @@ public sealed partial class IntegrationsViewModel : ObservableObject
         App.Current?.UpdateTray();
     }
 
+    /// <summary>Raised by the Install button; the main window shows the same install screen as on first launch.</summary>
+    public event Action? InstallRequested;
+
     [RelayCommand]
-    private void Install()
-    {
-        Run(() =>
-        {
-            _services.Integration.Install(App.LoadIconPng());
-            // Re-point existing integrations at the installed copy.
-            if (ContextMenu) _services.Integration.SetContextMenu(true, _services.Integration.InstallPath);
-            if (StartAtLogin) _services.Integration.SetStartAtLogin(true, _services.Integration.InstallPath);
-        }, "Installed. You can delete the downloaded file; menus and autostart now use the installed copy.");
-        Load();
-    }
+    private void Install() => InstallRequested?.Invoke();
 
     private void Run(Action action, string success)
     {

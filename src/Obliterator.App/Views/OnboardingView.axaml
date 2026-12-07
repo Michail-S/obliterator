@@ -202,6 +202,90 @@
 
   <UserControl.DataTemplates>
 
+    <!-- ===== Install, when running from a download ===== -->
+    <DataTemplate DataType="vm:InstallStep">
+      <ScrollViewer>
+        <Grid Classes="step" ColumnDefinitions="11*,48,10*">
+          <StackPanel Spacing="14" VerticalAlignment="Center">
+            <TextBlock Classes="eyebrow" Text="{Binding Eyebrow}" />
+            <TextBlock Classes="headline" Text="{Binding Headline}" />
+            <TextBlock Classes="body" Text="{Binding Lead}" />
+            <StackPanel Spacing="14" Margin="0,8,0,0" IsVisible="{Binding !IsOpenInstalled}">
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="bubble"><Path Classes="icon" Data="{StaticResource IconMenu}" /></Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="{Binding LauncherTitle}" FontWeight="SemiBold" />
+                  <TextBlock Classes="note" Text="{Binding LauncherText}" />
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="bubble"><Path Classes="icon" Data="{StaticResource IconLayers}" /></Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="Shortcuts that keep working" FontWeight="SemiBold" />
+                  <TextBlock Classes="note" Text="{Binding ShortcutsText}" />
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="bubble"><Path Classes="icon" Data="{StaticResource IconShield}" /></Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="Just for you, no admin rights" FontWeight="SemiBold" />
+                  <TextBlock Classes="note" Text="{Binding FolderText}" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+            <Border Classes="notice warn" IsVisible="{Binding HasError}">
+              <Grid ColumnDefinitions="Auto,*">
+                <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{DynamicResource Warning}" Width="15" Height="15" VerticalAlignment="Top" Margin="0,1,10,0" />
+                <TextBlock Grid.Column="1" Classes="note" Foreground="{DynamicResource TextPrimary}" Text="{Binding Error}" />
+              </Grid>
+            </Border>
+            <TextBlock Classes="note" Text="{Binding FootNote}" Margin="0,4,0,0" />
+          </StackPanel>
+
+          <!-- Where the app goes: this file, then the installed app and the places it shows up -->
+          <Border Grid.Column="2" Classes="stage">
+            <StackPanel Spacing="12">
+              <Border Background="{DynamicResource SurfaceSunken}" BorderBrush="{DynamicResource Hairline}" BorderThickness="1" CornerRadius="8" Padding="14,12">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Border Width="40" Height="40" CornerRadius="8" Background="{DynamicResource Surface}" Margin="0,0,14,0">
+                    <Path Classes="icon" Data="{StaticResource IconFile}" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="muted" FontSize="12" Text="{Binding FromDetail}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+              <Path Classes="icon" Data="{StaticResource IconArrowRight}" Stroke="{DynamicResource Accent}" Width="18" Height="18" HorizontalAlignment="Center">
+                <Path.RenderTransform><RotateTransform Angle="90" /></Path.RenderTransform>
+              </Path>
+              <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" CornerRadius="8" Padding="14,12">
+                <StackPanel Spacing="12">
+                  <Grid ColumnDefinitions="Auto,*">
+                    <v:AppTile Width="40" Height="40" Margin="0,0,14,0" />
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding ToTitle}" FontWeight="SemiBold" />
+                      <TextBlock Classes="muted" FontSize="12" Text="{Binding InstallFolder}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding Registrations}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="sys:String">
+                        <Border Classes="tag" Background="{DynamicResource Surface}" Margin="0,0,6,6"><TextBlock Text="{Binding}" /></Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </ScrollViewer>
+    </DataTemplate>
+
     <!-- ===== Welcome ===== -->
     <DataTemplate DataType="vm:WelcomeStep">
       <ScrollViewer>
@@ -731,8 +815,9 @@
 
     <Border Grid.Row="1" Background="{DynamicResource AppBar}" BorderBrush="{DynamicResource Hairline}" BorderThickness="0,1,0,0" Padding="24,12">
       <Grid ColumnDefinitions="Auto,*,Auto">
+        <!-- Disabled while Continue is working (installing), so the user can't leave half-way through -->
         <Button Classes="ghost" Content="{Binding SkipText}" Command="{Binding SkipCommand}" IsVisible="{Binding CanSkip}"
-                Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                IsEnabled="{Binding !NextCommand.IsRunning}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
         <ItemsControl Grid.Column="1" ItemsSource="{Binding Segments}" IsVisible="{Binding ShowProgress}"
                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16,0">
           <!-- Every segment gets the width of the longest label, so the bars stay even whatever the
@@ -750,7 +835,7 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <Button Content="Back" Command="{Binding BackCommand}" IsVisible="{Binding CanGoBack}" />
+          <Button Content="Back" Command="{Binding BackCommand}" IsVisible="{Binding CanGoBack}" IsEnabled="{Binding !NextCommand.IsRunning}" />
           <Button Classes="primary" IsDefault="True" Command="{Binding NextCommand}" MinWidth="140" HorizontalContentAlignment="Center"
                   AutomationProperties.Name="{Binding Current.ContinueText}">
             <StackPanel Orientation="Horizontal" Spacing="8">

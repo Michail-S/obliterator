@@ -142,7 +142,16 @@ public sealed class LinuxIntegration : SystemIntegration
             """ + "\n");
     }
 
-    public override void Install(byte[]? iconPng)
+    private const string VersionKey = "X-Obliterator-Version=";
+
+    /// <summary>Read back from the launcher entry; the desktop-entry spec's own Version key is the spec version, not ours.</summary>
+    public override string? InstalledVersion() =>
+        IsInstalled && File.Exists(LauncherFile) &&
+        File.ReadLines(LauncherFile).FirstOrDefault(l => l.StartsWith(VersionKey, StringComparison.Ordinal)) is { } line
+            ? line[VersionKey.Length..].Trim()
+            : null;
+
+    public override void Install(byte[]? iconPng, string version)
     {
         CopyExecutable(InstallPath);
         File.SetUnixFileMode(InstallPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
@@ -164,6 +173,7 @@ public sealed class LinuxIntegration : SystemIntegration
             Categories=System;Security;
             Keywords=shred;wipe;erase;delete;secure;trash;
             StartupWMClass=Obliterator
+            {VersionKey}{version}
             """ + "\n");
     }
 

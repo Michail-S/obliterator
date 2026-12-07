@@ -31,6 +31,12 @@ public sealed class AppSettings
     public bool OnboardingDone { get; set; }
     public bool ShowSplash { get; set; } = true;
 
+    /// <summary>
+    /// The executable the user chose to run without installing. Only that copy stops asking: a newly
+    /// downloaded one (a different path) offers to install again.
+    /// </summary>
+    public string? InstallDeclinedFor { get; set; }
+
     /// <summary>Results of the last engine self-test and throughput measurement (used for time estimates).</summary>
     public SelfTestResult? LastSelfTest { get; set; }
     public EngineBenchmark? Benchmark { get; set; }

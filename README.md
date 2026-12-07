@@ -75,13 +75,19 @@ Get the latest build from the [Releases page](../../releases/latest).
 
 | Platform | File |
 | --- | --- |
-| Windows 10/11, x64 | `Obliterator-<version>-windows-x64.exe` (a single, portable executable) |
+| Windows 10/11, x64 | `Obliterator-<version>-windows-x64.exe` (installs itself on first run) |
 | Linux, x64 | `Obliterator-<version>-linux-x64.tar.gz` |
 
 **Windows:** run the `.exe`. It isn't code-signed, so SmartScreen may warn the first time; choose
-*More info* → *Run anyway*. Under **Integrations** you can install it for your user (Start menu
-entry, no admin rights needed), add **Shred permanently** to the Explorer context menu and start it
-with Windows. On Windows 11 the context-menu entry appears under *Show more options*.
+*More info* → *Run anyway*. The first thing it asks is whether to install: that copies it to
+`%LOCALAPPDATA%\Programs\Obliterator` for your user (no admin rights needed), adds it to the Start
+menu and to *Settings › Apps* (where you can uninstall it), lets you start it from *Win+R* by typing
+`obliterator`, and restarts it from there. Choose *Run without installing* to use it as a portable
+app instead. Running a newer download later offers to update the installed copy.
+
+The setup that follows can add **Shred permanently** to the Explorer context menu and start it with
+Windows; both can be changed later under **Integrations**. On Windows 11 the context-menu entry
+appears under *Show more options*.
 
 **Linux:** extract and run it:
 
@@ -90,9 +96,9 @@ tar -xzf Obliterator-*-linux-x64.tar.gz
 ./Obliterator
 ```
 
-It needs an X11 or XWayland session. The **Integrations** page installs it to
-`~/.local/bin/obliterator` with an application-menu entry and adds context-menu actions for
-Files (Nautilus), Dolphin, Nemo and Thunar.
+It needs an X11 or XWayland session. On first run it offers to install itself to
+`~/.local/bin/obliterator` with an application-menu entry. Context-menu actions for Files
+(Nautilus), Dolphin, Nemo and Thunar are offered during setup and on the **Integrations** page.
 
 ### Verifying a download
 
@@ -127,8 +133,9 @@ run it with `start /wait` in Command Prompt or pipe it into `Out-Host` in PowerS
 | Settings and activity log | `%APPDATA%\Obliterator` | `~/.config/obliterator` (or `$XDG_CONFIG_HOME`) |
 | Installed copy | `%LOCALAPPDATA%\Programs\Obliterator` | `~/.local/bin/obliterator` |
 
-To uninstall, use *Apps & features* on Windows, or run `Obliterator --uninstall` on either
-platform. It removes the menus, autostart entry, launcher and installed copy.
+To uninstall, use *Settings › Apps* on Windows, or run `Obliterator --uninstall` on either
+platform. It removes the menus, autostart entry, launcher and installed copy; settings stay
+behind in case you reinstall.
 
 <p align="center">
   <img src="docs/screenshots/preferences.png" width="640" alt="Preferences">

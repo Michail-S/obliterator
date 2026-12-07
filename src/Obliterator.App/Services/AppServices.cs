@@ -71,5 +71,21 @@ internal sealed class AppServices : IDisposable
     public string IntegrationTarget =>
         Integration.IsInstalled ? Integration.InstallPath : SystemIntegration.CurrentExecutable;
 
+    /// <summary>Whether to offer installing (or switching to the installed copy) when the window opens.</summary>
+    /// <param name="askAgain">Ignore an earlier "run without installing" for this copy, e.g. when the user asked to install.</param>
+    public InstallOffer GetInstallOffer(bool askAgain = false) => DecideInstallOffer(Integration, Store.Settings, askAgain);
+
+    /// <summary>Static so the launcher can ask before the app (and these services) start.</summary>
+    public static InstallOffer DecideInstallOffer(SystemIntegration integration, AppSettings settings, bool askAgain = false)
+    {
+        string self = SystemIntegration.CurrentExecutable;
+        bool declined = !askAgain && settings.InstallDeclinedFor is { Length: > 0 } path && SystemIntegration.SamePath(path, self);
+        string? installedVersion;
+        try { installedVersion = integration.InstalledVersion(); }
+        catch { installedVersion = null; } // unreadable registry/launcher entry: treated as an unknown version
+        return InstallOffer.Decide(integration.IsRunningFromInstallLocation, declined, integration.IsInstalled,
+            installedVersion, Brand.Version);
+    }
+
     public void Dispose() => Autopilot.Dispose();
 }

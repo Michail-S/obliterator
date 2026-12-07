@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Obliterator.App.Services;
+using Obliterator.Core.Integration;
 using Obliterator.Core.Settings;
 
 namespace Obliterator.App.ViewModels;
@@ -9,6 +10,7 @@ namespace Obliterator.App.ViewModels;
 /// The first-run setup: why shredding matters, how it works and what it can't reach, then three questions and
 /// a summary. The explanations come first so the questions make sense. Answers are applied together when the
 /// last question is answered; until then only the theme changes, because it previews live.
+/// When Obliterator runs from a download, an offer to install it comes first, or on its own if the setup is done.
 /// </summary>
 public sealed partial class OnboardingViewModel : ObservableObject
 {
@@ -16,6 +18,8 @@ public sealed partial class OnboardingViewModel : ObservableObject
     private readonly OnboardingStep[] _steps;
     private readonly bool _isReplay;
 
+    /// <summary>The offer to install, when this copy isn't the installed one; otherwise null.</summary>
+    public InstallStep? Install { get; }
     public WelcomeStep Welcome { get; } = new();
     public WhyStep Why { get; } = new();
     public HowStep How { get; } = new();
@@ -28,7 +32,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
     public IReadOnlyList<ProgressSegment> Segments { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanGoBack), nameof(CanSkip), nameof(ShowProgress))]
+    [NotifyPropertyChangedFor(nameof(CanGoBack), nameof(CanSkip), nameof(ShowProgress), nameof(SkipText))]
     private OnboardingStep _current;
 
     /// <summary>The answers are applied on the way into the summary, so there is no going back from it.</summary>
@@ -36,37 +40,58 @@ public sealed partial class OnboardingViewModel : ObservableObject
     public bool CanSkip => Current is not DoneStep;
     public bool ShowProgress => Current.ProgressLabel is not null;
 
-    /// <summary>When replayed from Preferences everything is already set up, so leaving early just closes it.</summary>
-    public string SkipText => _isReplay ? "Close" : "Skip setup";
+    /// <summary>False when only the install offer is showing.</summary>
+    public bool IncludesSetup { get; }
+
+    /// <summary>
+    /// On the install offer, declines it. Otherwise leaves the setup: when replayed from Preferences everything is
+    /// already set up, so leaving early just closes it.
+    /// </summary>
+    public string SkipText => Current is InstallStep install ? install.DeclineText : _isReplay ? "Close" : "Skip setup";
 
     /// <summary>Raised when the user leaves the setup, finished or not.</summary>
     public event Action? Closed;
 
-    internal OnboardingViewModel(AppServices services)
+    /// <param name="install">Offer to install first; ignored when its kind is <see cref="InstallOfferKind.None"/>.</param>
+    /// <param name="includeSetup">False to show only the install offer.</param>
+    internal OnboardingViewModel(AppServices services, InstallOffer? install = null, bool includeSetup = true)
     {
         _services = services;
         _isReplay = services.Store.Settings.OnboardingDone;
+        IncludesSetup = includeSetup;
         Limits = new LimitsStep(services);
         Level = new LevelStep(services);
         Bin = new BinStep(services);
         Setup = new SetupStep(services, firstRun: !_isReplay);
-        _steps = [Welcome, Why, How, Limits, Level, Bin, Setup, Done];
+
+        var steps = new List<OnboardingStep>();
+        if (install is { Kind: not InstallOfferKind.None })
+        {
+            Install = new InstallStep(services, install);
+            steps.Add(Install);
+        }
+        if (includeSetup) steps.AddRange([Welcome, Why, How, Limits, Level, Bin, Setup, Done]);
+        if (steps.Count == 0) throw new ArgumentException("Nothing to show: no install offer and no setup.", nameof(install));
+        _steps = [.. steps];
+
         Segments = _steps.Where(s => s.ProgressLabel is not null).Select(s => new ProgressSegment(s.ProgressLabel!)).ToList();
-        _current = Welcome;
+        _current = _steps[0];
         UpdateSegments();
     }
 
     private int Index => Array.IndexOf(_steps, Current);
 
     [RelayCommand]
-    private void Next()
+    private async Task Next()
     {
-        if (Current is DoneStep)
+        // A successful install closes this process; the setup carries on in the installed copy.
+        if (Current is InstallStep install && !await install.RunAsync()) return;
+        if (Current is SetupStep) Apply();
+        if (Index == _steps.Length - 1)
         {
             Closed?.Invoke();
             return;
         }
-        if (Current is SetupStep) Apply();
         GoTo(Index + 1);
     }
 
@@ -79,6 +104,13 @@ public sealed partial class OnboardingViewModel : ObservableObject
     [RelayCommand]
     private void Skip()
     {
+        if (Current is InstallStep install)
+        {
+            install.Decline();
+            if (Index < _steps.Length - 1) GoTo(Index + 1); // on to the setup
+            else Closed?.Invoke();
+            return;
+        }
         // Leaving early keeps the current settings: the recommended defaults on a first run. It still counts
         // as seen, so the setup doesn't come back on every launch; Preferences can replay it.
         if (!_services.Store.Settings.OnboardingDone) _services.Store.Update(s => s.OnboardingDone = true);

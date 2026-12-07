@@ -15,11 +15,17 @@ public abstract class SystemIntegration
     /// <summary>Where Install() puts the app.</summary>
     public abstract string InstallPath { get; }
 
-    public bool IsRunningFromInstallLocation =>
-        string.Equals(Path.GetFullPath(CurrentExecutable), Path.GetFullPath(InstallPath),
-            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+    public bool IsRunningFromInstallLocation => SamePath(CurrentExecutable, InstallPath);
 
     public bool IsInstalled => File.Exists(InstallPath);
+
+    /// <summary>Version recorded by the last <see cref="Install"/>, or null if unknown (not installed, or installed by an older build).</summary>
+    public abstract string? InstalledVersion();
+
+    /// <summary>True when both paths name the same file (case-insensitive on Windows).</summary>
+    public static bool SamePath(string a, string b) =>
+        string.Equals(Path.GetFullPath(a), Path.GetFullPath(b),
+            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
     /// <summary>Human readable names of the shells this integration covers.</summary>
     public abstract string ContextMenuTargets { get; }
@@ -85,8 +91,11 @@ public abstract class SystemIntegration
         return space < 0 ? command : command[..space];
     }
 
-    /// <summary>Copies the running executable to <see cref="InstallPath"/> and adds a launcher entry.</summary>
-    public abstract void Install(byte[]? iconPng);
+    /// <summary>
+    /// Copies the running executable to <see cref="InstallPath"/> and registers it as an installed app
+    /// (launcher entry, and on Windows the Apps list) under <paramref name="version"/>. Safe to repeat for updates.
+    /// </summary>
+    public abstract void Install(byte[]? iconPng, string version);
 
     /// <summary>Removes menus, autostart, launcher entry and the installed binary (when not running from it).</summary>
     public abstract void Uninstall();
@@ -95,8 +104,7 @@ public abstract class SystemIntegration
     {
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         string src = CurrentExecutable;
-        if (string.Equals(Path.GetFullPath(src), Path.GetFullPath(target),
-                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) return;
+        if (SamePath(src, target)) return;
         string tmp = target + ".new";
         File.Copy(src, tmp, overwrite: true);
         try { File.Move(tmp, target, overwrite: true); }

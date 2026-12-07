@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Obliterator.App.ViewModels"
+             x:Class="Obliterator.App.Views.FreeSpaceView"
+             x:DataType="vm:FreeSpaceViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="56,52,56,40" MaxWidth="1120" Spacing="26">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="display" Text="Clean the leftovers" />
+        <TextBlock Classes="lead" MaxWidth="640" HorizontalAlignment="Left"
+                   Text="Files you deleted normally in the past still sit in free space until something overwrites them. This fills every free byte with random data, then gives the space back." />
+      </StackPanel>
+
+      <StackPanel Spacing="12">
+        <TextBlock Classes="caption" Text="CHOOSE A DRIVE" />
+        <ItemsControl ItemsSource="{Binding Drives}" IsEnabled="{Binding !IsRunning}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:DriveOption">
+              <RadioButton Classes="option" GroupName="drive" IsChecked="{Binding IsSelected}" Margin="0,0,10,10">
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                  <Border Width="40" Height="40" CornerRadius="6" Background="{DynamicResource SurfaceSunken}" Grid.RowSpan="2" VerticalAlignment="Top">
+                    <Path Classes="icon" Data="{StaticResource IconDrive}" Stroke="{DynamicResource TextPrimary}" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="14,0,0,0" Spacing="2">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <Border Classes="pill" Padding="6,0" IsVisible="{Binding HasMedia}" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding MediaLabel}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}" />
+                      </Border>
+                    </StackPanel>
+                    <TextBlock Classes="muted" FontSize="12" Text="{Binding Detail}" />
+                  </StackPanel>
+                  <ProgressBar Grid.Row="1" Grid.Column="1" Margin="14,10,0,0" Value="{Binding UsedPercent}" Maximum="100" Height="4" MinHeight="4" />
+                </Grid>
+              </RadioButton>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <Border Classes="card" IsVisible="{Binding IsRunning}" Padding="28">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="title" Text="{Binding Phase}" />
+              <TextBlock Classes="muted" Text="{Binding Detail}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Stop" Command="{Binding CancelCommand}" VerticalAlignment="Center" />
+          </Grid>
+          <ProgressBar Value="{Binding Progress}" Maximum="100" />
+        </StackPanel>
+      </Border>
+
+      <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding !IsRunning}">
+        <TextBlock Classes="muted wrap" VerticalAlignment="Center" Margin="0,0,24,0"
+                   Text="{Binding Result}" />
+        <Button Grid.Column="1" Classes="primary" Command="{Binding StartCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="icon" Data="{StaticResource IconDrive}" Width="15" Height="15" />
+            <TextBlock Text="Wipe free space" />
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <Border Classes="sunken" Padding="18">
+        <StackPanel Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="icon" Data="{StaticResource IconInfo}" Width="15" Height="15" />
+            <TextBlock Text="Good to know" FontWeight="SemiBold" />
+          </StackPanel>
+          <TextBlock Classes="muted wrap" FontSize="12.5" Text="• On SSDs and USB flash, the drive itself decides where data goes. For those, full-disk encryption (BitLocker, LUKS) plus TRIM protects you better than any number of passes." />
+          <TextBlock Classes="muted wrap" FontSize="12.5" Text="• Copy-on-write file systems (Btrfs, ZFS, ReFS) and snapshots / System Restore points can keep old copies that overwriting can't reach." />
+          <TextBlock Classes="muted wrap" FontSize="12.5" Text="• Run this after shredding compressed or encrypted files, and occasionally on drives where you used to delete things the normal way." />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

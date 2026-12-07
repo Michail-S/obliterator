@@ -1,0 +1,99 @@
+name: Release
+
+# Push a version tag to publish a release:
+#   git tag v1.0.0
+#   git push origin v1.0.0
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.rid }}
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+          - os: ubuntu-latest
+            rid: linux-x64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Read version from tag
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Test
+        if: matrix.rid == 'win-x64'
+        run: dotnet test Obliterator.sln -c Release
+
+      - name: Publish
+        run: >
+          dotnet publish src/Obliterator.App/Obliterator.App.csproj
+          -c Release -r ${{ matrix.rid }}
+          -p:Version=${{ env.VERSION }}
+          -o publish
+
+      - name: Package (Windows)
+        if: matrix.rid == 'win-x64'
+        run: |
+          mkdir -p out
+          cp publish/Obliterator.exe "out/Obliterator-${VERSION}-windows-x64.exe"
+
+      - name: Package (Linux)
+        if: matrix.rid == 'linux-x64'
+        run: |
+          mkdir -p out
+          chmod +x publish/Obliterator
+          tar -czf "out/Obliterator-${VERSION}-linux-x64.tar.gz" -C publish Obliterator
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: obliterator-${{ matrix.rid }}
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: obliterator-*
+          path: out
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: out
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          # The app shows the hash of the binary itself, so publish the unpacked Linux one too.
+          mkdir -p ../linux && tar -xzf ./*-linux-x64.tar.gz -C ../linux
+          echo "LINUX_SHA256=$(sha256sum ../linux/Obliterator | cut -d' ' -f1)" >> "$GITHUB_ENV"
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          notes="Preferences › About shows the SHA-256 of the running executable. Compare it with \`SHA256SUMS.txt\` (Windows), or for Linux with the unpacked binary: \`${LINUX_SHA256}\`."
+          gh release create "$GITHUB_REF_NAME" out/* \
+            --title "Obliterator ${GITHUB_REF_NAME#v}" \
+            --notes "$notes" \
+            --generate-notes \
+            --verify-tag

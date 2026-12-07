@@ -1,0 +1,416 @@
+﻿<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!--
+    App-wide resources and styles: dark and light colour sets, fonts, stroke icons and control styles.
+    Neutral canvas, flat panels with 8 px corners, bold sans-serif headings, pill-shaped buttons
+    (primary actions in the logo's green) and compact navigation items with 4 px corners.
+  -->
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <Color x:Key="CanvasColor">#1D1D1D</Color>
+          <SolidColorBrush x:Key="Canvas" Color="#1D1D1D" />
+          <SolidColorBrush x:Key="AppBar" Color="#161616" />
+          <SolidColorBrush x:Key="Sidebar" Color="#1D1D1D" />
+          <SolidColorBrush x:Key="Surface" Color="#262626" />
+          <SolidColorBrush x:Key="SurfaceSunken" Color="#212121" />
+          <SolidColorBrush x:Key="SurfaceHover" Color="#2F2F2F" />
+          <SolidColorBrush x:Key="NavSelected" Color="#383838" />
+          <SolidColorBrush x:Key="Hairline" Color="#323232" />
+          <SolidColorBrush x:Key="HairlineStrong" Color="#4B4B4B" />
+          <SolidColorBrush x:Key="Ink" Color="#1FB98E" />
+          <SolidColorBrush x:Key="InkHover" Color="#3ACFA4" />
+          <SolidColorBrush x:Key="OnInk" Color="#04140F" />
+          <SolidColorBrush x:Key="TextPrimary" Color="#EBEBEB" />
+          <SolidColorBrush x:Key="TextSecondary" Color="#B0B0B0" />
+          <SolidColorBrush x:Key="TextTertiary" Color="#7C7C7C" />
+          <SolidColorBrush x:Key="Accent" Color="#3ACFA4" />
+          <SolidColorBrush x:Key="AccentSoft" Color="#12312A" />
+          <SolidColorBrush x:Key="Danger" Color="#E34850" />
+          <SolidColorBrush x:Key="DangerSoft" Color="#3A1F22" />
+          <SolidColorBrush x:Key="Success" Color="#33AB84" />
+          <SolidColorBrush x:Key="SuccessSoft" Color="#17302A" />
+          <SolidColorBrush x:Key="Warning" Color="#E68619" />
+          <SolidColorBrush x:Key="WarningSoft" Color="#382A17" />
+          <SolidColorBrush x:Key="DropZone" Color="#222222" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <Color x:Key="CanvasColor">#F5F5F5</Color>
+          <SolidColorBrush x:Key="Canvas" Color="#F5F5F5" />
+          <SolidColorBrush x:Key="AppBar" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="Sidebar" Color="#F5F5F5" />
+          <SolidColorBrush x:Key="Surface" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="SurfaceSunken" Color="#EFEFEF" />
+          <SolidColorBrush x:Key="SurfaceHover" Color="#EAEAEA" />
+          <SolidColorBrush x:Key="NavSelected" Color="#E1E1E1" />
+          <SolidColorBrush x:Key="Hairline" Color="#E1E1E1" />
+          <SolidColorBrush x:Key="HairlineStrong" Color="#C6C6C6" />
+          <SolidColorBrush x:Key="Ink" Color="#0B8063" />
+          <SolidColorBrush x:Key="InkHover" Color="#096D54" />
+          <SolidColorBrush x:Key="OnInk" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="TextPrimary" Color="#222222" />
+          <SolidColorBrush x:Key="TextSecondary" Color="#606060" />
+          <SolidColorBrush x:Key="TextTertiary" Color="#8E8E8E" />
+          <SolidColorBrush x:Key="Accent" Color="#0B8063" />
+          <SolidColorBrush x:Key="AccentSoft" Color="#E1F4ED" />
+          <SolidColorBrush x:Key="Danger" Color="#D7373F" />
+          <SolidColorBrush x:Key="DangerSoft" Color="#FCE8E9" />
+          <SolidColorBrush x:Key="Success" Color="#268E6C" />
+          <SolidColorBrush x:Key="SuccessSoft" Color="#E3F4EE" />
+          <SolidColorBrush x:Key="Warning" Color="#CB6F10" />
+          <SolidColorBrush x:Key="WarningSoft" Color="#FDF1E3" />
+          <SolidColorBrush x:Key="DropZone" Color="#FAFAFA" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+
+      <FontFamily x:Key="DisplayFont">avares://Avalonia.Fonts.Inter/Assets#Inter, Segoe UI Variable Display, Segoe UI, sans-serif</FontFamily>
+      <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, JetBrains Mono, DejaVu Sans Mono, monospace</FontFamily>
+
+      <!-- Stroke icons based on Lucide (ISC licence), drawn with Path.icon -->
+      <StreamGeometry x:Key="IconShred">M6 3h8l4 4v5 M14 3v4h4 M3 12h18 M6 12v9 M10 12v6 M14 12v8 M18 12v5</StreamGeometry>
+      <StreamGeometry x:Key="IconAutopilot">M21 12a9 9 0 1 1-3-6.7L21 8 M21 3v5h-5 M12 8v4l3 2</StreamGeometry>
+      <StreamGeometry x:Key="IconDrive">M22 12H2 M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z M6 16h.01 M10 16h.01</StreamGeometry>
+      <StreamGeometry x:Key="IconLayers">M12 2 2 7l10 5 10-5-10-5z M2 17l10 5 10-5 M2 12l10 5 10-5</StreamGeometry>
+      <StreamGeometry x:Key="IconSliders">M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6</StreamGeometry>
+      <StreamGeometry x:Key="IconFile">M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6</StreamGeometry>
+      <StreamGeometry x:Key="IconFolder">M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z</StreamGeometry>
+      <StreamGeometry x:Key="IconX">M18 6 6 18 M6 6l12 12</StreamGeometry>
+      <StreamGeometry x:Key="IconCheck">M20 6 9 17l-5-5</StreamGeometry>
+      <StreamGeometry x:Key="IconShield">M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4</StreamGeometry>
+      <StreamGeometry x:Key="IconPlus">M12 5v14 M5 12h14</StreamGeometry>
+      <StreamGeometry x:Key="IconAlert">M12 9v4 M12 17h.01 M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z</StreamGeometry>
+      <StreamGeometry x:Key="IconInfo">M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 16v-4 M12 8h.01</StreamGeometry>
+      <StreamGeometry x:Key="IconTrash">M3 6h18 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2 M10 11v6 M14 11v6</StreamGeometry>
+      <StreamGeometry x:Key="IconUpload">M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M17 8l-5-5-5 5 M12 3v12</StreamGeometry>
+      <StreamGeometry x:Key="IconZap">M13 2 3 14h9l-1 8 10-12h-9l1-8z</StreamGeometry>
+      <StreamGeometry x:Key="IconClock">M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2</StreamGeometry>
+      <StreamGeometry x:Key="IconRepeat">M17 2l4 4-4 4 M3 11v-1a4 4 0 0 1 4-4h14 M7 22l-4-4 4-4 M21 13v1a4 4 0 0 1-4 4H3</StreamGeometry>
+      <StreamGeometry x:Key="IconPower">M18.36 6.64a9 9 0 1 1-12.73 0 M12 2v10</StreamGeometry>
+      <StreamGeometry x:Key="IconMenu">M3 12h18 M3 6h18 M3 18h18</StreamGeometry>
+      <StreamGeometry x:Key="IconDownload">M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3</StreamGeometry>
+      <StreamGeometry x:Key="IconGauge">M12 14l4-4 M3.34 19a10 10 0 1 1 17.32 0</StreamGeometry>
+      <StreamGeometry x:Key="IconArrowRight">M5 12h14 M12 5l7 7-7 7</StreamGeometry>
+      <StreamGeometry x:Key="IconCloud">M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z</StreamGeometry>
+      <StreamGeometry x:Key="IconArchive">M21 8v13H3V8 M1 3h22v5H1z M10 12h4</StreamGeometry>
+      <StreamGeometry x:Key="IconPointer">M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z</StreamGeometry>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <!-- ===== Base ===== -->
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource Canvas}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+
+  <Style Selector="TextBlock">
+    <Setter Property="TextWrapping" Value="NoWrap" />
+  </Style>
+  <Style Selector="TextBlock.display">
+    <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+    <Setter Property="FontSize" Value="28" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-0.4" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+  </Style>
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-0.2" />
+  </Style>
+  <Style Selector="TextBlock.h3">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="TextBlock.lead">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="LineHeight" Value="21" />
+  </Style>
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    <Setter Property="FontSize" Value="12.5" />
+  </Style>
+  <Style Selector="TextBlock.wrap">
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="LineHeight" Value="19" />
+  </Style>
+  <Style Selector="TextBlock.caption">
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="0.6" />
+  </Style>
+  <Style Selector="TextBlock.stat">
+    <Setter Property="FontSize" Value="26" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+
+  <!-- Stroke icon -->
+  <Style Selector="Path.icon">
+    <Setter Property="Stroke" Value="{DynamicResource TextSecondary}" />
+    <Setter Property="StrokeThickness" Value="1.8" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="18" />
+    <Setter Property="Stretch" Value="Uniform" />
+  </Style>
+
+  <!-- ===== Panels ===== -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource Surface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Hairline}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="20" />
+  </Style>
+  <Style Selector="Border.sunken">
+    <Setter Property="Background" Value="{DynamicResource SurfaceSunken}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Hairline}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="14" />
+  </Style>
+  <Style Selector="Border.pill">
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceHover}" />
+  </Style>
+  <Style Selector="Border.pill.accent">
+    <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+  </Style>
+  <Style Selector="Border.pill.success">
+    <Setter Property="Background" Value="{DynamicResource SuccessSoft}" />
+  </Style>
+  <Style Selector="Border.divider">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource Hairline}" />
+  </Style>
+
+  <!-- ===== Buttons (pill-shaped) ===== -->
+  <Style Selector="Button">
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="Padding" Value="16,6" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HairlineStrong}" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.1" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SurfaceHover}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TextSecondary}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+  </Style>
+  <Style Selector="Button:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.98)" />
+  </Style>
+
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{DynamicResource Ink}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnInk}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Ink}" />
+    <Setter Property="Padding" Value="18,6" />
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource InkHover}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource InkHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnInk}" />
+  </Style>
+  <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SurfaceHover}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SurfaceHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+  </Style>
+  <Style Selector="Button.primary Path.icon">
+    <Setter Property="Stroke" Value="{DynamicResource OnInk}" />
+  </Style>
+  <Style Selector="Button.primary:disabled Path.icon">
+    <Setter Property="Stroke" Value="{DynamicResource TextTertiary}" />
+  </Style>
+
+  <Style Selector="Button.danger">
+    <Setter Property="Background" Value="{DynamicResource Danger}" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
+    <Setter Property="Padding" Value="18,6" />
+  </Style>
+  <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Danger}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="Opacity" Value="0.88" />
+  </Style>
+  <Style Selector="Button.danger Path.icon">
+    <Setter Property="Stroke" Value="#FFFFFF" />
+  </Style>
+
+  <Style Selector="Button.ghost">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="10,4" />
+  </Style>
+  <Style Selector="Button.icon">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="6" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+  <Style Selector="Button.icon Path.icon">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+  </Style>
+
+  <!-- ===== Left navigation ===== -->
+  <Style Selector="RadioButton.nav">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="bg" Background="Transparent" CornerRadius="4" Padding="10,7">
+          <ContentPresenter Content="{TemplateBinding Content}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="FontSize" Value="13.5" />
+  </Style>
+  <Style Selector="RadioButton.nav:pointerover /template/ Border#bg">
+    <Setter Property="Background" Value="{DynamicResource SurfaceHover}" />
+  </Style>
+  <Style Selector="RadioButton.nav:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+  </Style>
+  <Style Selector="RadioButton.nav:checked /template/ Border#bg">
+    <Setter Property="Background" Value="{DynamicResource NavSelected}" />
+  </Style>
+  <Style Selector="RadioButton.nav:checked">
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="RadioButton.nav:checked Path.icon">
+    <Setter Property="Stroke" Value="{DynamicResource TextPrimary}" />
+  </Style>
+
+  <!-- Selectable option cards (modes / drives) -->
+  <Style Selector="RadioButton.option">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="bg" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Hairline}"
+                BorderThickness="2" CornerRadius="8" Padding="16,14">
+          <ContentPresenter Content="{TemplateBinding Content}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="RadioButton.option:pointerover /template/ Border#bg">
+    <Setter Property="BorderBrush" Value="{DynamicResource HairlineStrong}" />
+  </Style>
+  <Style Selector="RadioButton.option:checked /template/ Border#bg">
+    <Setter Property="BorderBrush" Value="{DynamicResource Ink}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+  </Style>
+
+  <!-- Level rows (security level list) -->
+  <Style Selector="RadioButton.level">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="bg" Background="Transparent" BorderBrush="Transparent" BorderThickness="2" CornerRadius="6" Padding="12,9">
+          <ContentPresenter Content="{TemplateBinding Content}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="RadioButton.level:pointerover /template/ Border#bg">
+    <Setter Property="Background" Value="{DynamicResource SurfaceHover}" />
+  </Style>
+  <Style Selector="RadioButton.level:checked /template/ Border#bg">
+    <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Ink}" />
+  </Style>
+  <Style Selector="Border.bar">
+    <Setter Property="Width" Value="5" />
+    <Setter Property="CornerRadius" Value="1" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+    <Setter Property="Background" Value="{DynamicResource HairlineStrong}" />
+  </Style>
+  <Style Selector="Border.bar.on">
+    <Setter Property="Background" Value="{DynamicResource TextSecondary}" />
+  </Style>
+  <Style Selector="RadioButton.level:checked Border.bar.on">
+    <Setter Property="Background" Value="{DynamicResource Accent}" />
+  </Style>
+
+  <!-- ===== Inputs ===== -->
+  <Style Selector="ToggleSwitch">
+    <Setter Property="OnContent" Value="" />
+    <Setter Property="OffContent" Value="" />
+  </Style>
+  <Style Selector="ToggleSwitch:checked /template/ Border#SwitchKnobBounds">
+    <Setter Property="Background" Value="{DynamicResource Ink}" />
+  </Style>
+  <Style Selector="ToggleSwitch:checked:pointerover /template/ Border#SwitchKnobBounds">
+    <Setter Property="Background" Value="{DynamicResource InkHover}" />
+  </Style>
+  <Style Selector="ToggleSwitch:checked /template/ Ellipse#SwitchKnobOn">
+    <Setter Property="Fill" Value="{DynamicResource OnInk}" />
+  </Style>
+
+  <Style Selector="ComboBox, NumericUpDown, TextBox">
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceSunken}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HairlineStrong}" />
+  </Style>
+
+  <Style Selector="CheckBox">
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="CheckBox:checked /template/ Border#NormalRectangle">
+    <Setter Property="Background" Value="{DynamicResource Ink}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Ink}" />
+  </Style>
+  <Style Selector="CheckBox:checked /template/ Path#CheckGlyph">
+    <Setter Property="Fill" Value="{DynamicResource OnInk}" />
+  </Style>
+
+  <Style Selector="ProgressBar">
+    <Setter Property="Height" Value="4" />
+    <Setter Property="MinHeight" Value="4" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="Background" Value="{DynamicResource HairlineStrong}" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+  </Style>
+
+  <Style Selector="ScrollViewer">
+    <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+  </Style>
+
+  <!-- Page entrance -->
+  <Style Selector="ContentControl#PageHost > :is(Control)">
+    <Style.Animations>
+      <Animation Duration="0:0:0.18" Easing="CubicEaseOut" FillMode="Forward">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+</Styles>

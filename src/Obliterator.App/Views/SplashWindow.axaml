@@ -1,0 +1,42 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="using:Obliterator.App.Views"
+        x:Class="Obliterator.App.Views.SplashWindow"
+        Title="Obliterator"
+        Width="750" Height="500" CanResize="False"
+        SystemDecorations="None" WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="True"
+        Icon="avares://Obliterator/Assets/obliterator.ico">
+
+  <!-- 750×500 with square corners. The artwork fills the window; its left side fades into a panel
+       in the artwork's own tone, which carries the wordmark and the current start-up step. -->
+  <Panel>
+    <Image x:Name="Art" Stretch="Fill" Opacity="0">
+      <Image.Transitions>
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.4" Easing="CubicEaseOut" />
+        </Transitions>
+      </Image.Transitions>
+    </Image>
+
+    <Grid Margin="40,38,0,36" Width="280" HorizontalAlignment="Left" RowDefinitions="Auto,*,Auto">
+      <StackPanel>
+        <v:AppTile Width="40" Height="40" HorizontalAlignment="Left" />
+        <TextBlock x:Name="Wordmark" Margin="0,24,0,0" FontSize="30" FontWeight="Bold" LetterSpacing="-0.7" />
+        <TextBlock x:Name="Tagline" Margin="0,3,0,0" FontSize="14" FontWeight="Medium" />
+      </StackPanel>
+
+      <StackPanel Grid.Row="2">
+        <!-- room for two lines; a one-line status sits right on the progress line -->
+        <Panel Height="32">
+          <TextBlock x:Name="StatusText" FontSize="12" LineHeight="16" VerticalAlignment="Bottom"
+                     TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Text="Initializing…" />
+        </Panel>
+        <Border x:Name="Track" Height="2" Margin="0,8,0,0">
+          <Border x:Name="Fill" HorizontalAlignment="Left" Width="0" />
+        </Border>
+        <TextBlock x:Name="Credit" Margin="0,16,0,0" FontSize="10.5" LineHeight="14" TextWrapping="Wrap" />
+      </StackPanel>
+    </Grid>
+  </Panel>
+</Window>

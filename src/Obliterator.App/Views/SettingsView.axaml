@@ -1,0 +1,177 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Obliterator.App.ViewModels"
+             x:Class="Obliterator.App.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="56,52,56,40" MaxWidth="1120" Spacing="26">
+      <TextBlock Classes="display" Text="Preferences" />
+
+      <StackPanel Spacing="12">
+        <TextBlock Classes="caption" Text="SHREDDING" />
+        <Border Classes="card" Padding="0">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,Auto" Margin="22,18">
+              <StackPanel Spacing="3">
+                <TextBlock Text="Default security level" FontWeight="SemiBold" />
+                <TextBlock Classes="muted wrap" FontSize="12.5" Text="Used for the right-click menu and preselected on the Home page." />
+              </StackPanel>
+              <ComboBox Grid.Column="1" ItemsSource="{Binding Methods}" SelectedItem="{Binding DefaultMethod}" Width="330" VerticalAlignment="Center">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:MethodOption">
+                    <TextBlock><Run Text="Level " /><Run Text="{Binding Level}" /><Run Text=" · " /><Run Text="{Binding Name}" /><Run Text=" (" Foreground="{DynamicResource TextSecondary}" /><Run Text="{Binding Passes}" Foreground="{DynamicResource TextSecondary}" /><Run Text=")" Foreground="{DynamicResource TextSecondary}" /></TextBlock>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+            <Border Classes="divider" />
+            <Grid ColumnDefinitions="*,Auto" Margin="22,18">
+              <StackPanel Spacing="3">
+                <TextBlock Text="Verify after overwriting" FontWeight="SemiBold" />
+                <TextBlock Classes="muted wrap" FontSize="12.5" Text="Reads the last pass back straight from the disk (bypassing the cache) and compares checksums. Costs one extra read." />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding Verify}" VerticalAlignment="Center" />
+            </Grid>
+            <Border Classes="divider" />
+            <Grid ColumnDefinitions="*,Auto" Margin="22,18">
+              <StackPanel Spacing="3">
+                <TextBlock Text="Name scrubbing passes" FontWeight="SemiBold" />
+                <TextBlock Classes="muted wrap" FontSize="12.5" Text="How many times each file and folder name is replaced with random characters before it is removed." />
+              </StackPanel>
+              <NumericUpDown Grid.Column="1" Value="{Binding RenamePasses}" Minimum="0" Maximum="35" Increment="1" FormatString="0" Width="120" VerticalAlignment="Center" />
+            </Grid>
+            <Border Classes="divider" />
+            <Grid ColumnDefinitions="*,Auto" Margin="22,18">
+              <StackPanel Spacing="3">
+                <TextBlock Text="Ask before shredding" FontWeight="SemiBold" />
+                <TextBlock Classes="muted wrap" FontSize="12.5" Text="Shows a confirmation in the app. The right-click menu always confirms." />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding Confirm}" VerticalAlignment="Center" />
+            </Grid>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="12">
+        <TextBlock Classes="caption" Text="ENGINE" />
+        <Border Classes="card" Padding="0">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,Auto" Margin="22,18">
+              <StackPanel Spacing="3">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <TextBlock Text="Self-test" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <Border Classes="pill success" IsVisible="{Binding SelfTestOk}" Padding="7,1">
+                    <TextBlock Text="{Binding SelfTestTitle}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Success}" />
+                  </Border>
+                  <Border Classes="pill" Background="{DynamicResource DangerSoft}" IsVisible="{Binding SelfTestFailed}" Padding="7,1">
+                    <TextBlock Text="{Binding SelfTestTitle}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Danger}" />
+                  </Border>
+                </StackPanel>
+                <TextBlock Classes="muted wrap" FontSize="12.5" Text="{Binding SelfTestDetail}" />
+              </StackPanel>
+              <Button Grid.Column="1" Content="Run again" Command="{Binding RunChecksCommand}" VerticalAlignment="Center" Margin="16,0,0,0" />
+            </Grid>
+            <Border Classes="divider" />
+            <Grid ColumnDefinitions="*,Auto" Margin="22,16">
+              <StackPanel Spacing="3">
+                <TextBlock Text="Disk write speed" FontWeight="SemiBold" />
+                <TextBlock Classes="muted wrap" FontSize="12.5" Text="Temp drive, write-through (the same mode shredding uses)." />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Text="{Binding DiskSpeed}" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" />
+            </Grid>
+            <Border Classes="divider" />
+            <Grid ColumnDefinitions="*,Auto" Margin="22,16">
+              <StackPanel Spacing="3">
+                <TextBlock Text="Random generator speed" FontWeight="SemiBold" />
+                <TextBlock Classes="muted wrap" FontSize="12.5" Text="The operating system's cryptographic RNG, used for every random pass." />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Text="{Binding RngSpeed}" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" />
+            </Grid>
+            <Border Classes="divider" />
+            <Grid ColumnDefinitions="*,Auto" Margin="22,16">
+              <StackPanel Spacing="3">
+                <TextBlock Text="Random generator quality" FontWeight="SemiBold" />
+                <TextBlock Classes="muted wrap" FontSize="12.5" Text="FIPS 140-2 monobit, poker, runs and long-run tests on 16 samples, plus a byte chi-square test, every launch." />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Text="{Binding RngQuality}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" Margin="16,0,0,0" />
+            </Grid>
+            <Border Classes="divider" />
+            <TextBlock Classes="muted wrap" FontSize="12" Margin="22,12,22,14">
+              <Run Text="These measurements drive the time estimates next to each security level. " /><Run Text="{Binding StartupLine}" />
+            </TextBlock>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="12">
+        <TextBlock Classes="caption" Text="APPEARANCE" />
+        <Border Classes="card" Padding="0">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,Auto" Margin="22,18">
+              <TextBlock Text="Theme" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding Themes}" SelectedIndex="{Binding ThemeIndex}" Width="200" />
+            </Grid>
+            <Border Classes="divider" />
+            <Grid ColumnDefinitions="*,Auto" Margin="22,18">
+              <StackPanel Spacing="3">
+                <TextBlock Text="Show start-up screen" FontWeight="SemiBold" />
+                <TextBlock Classes="muted wrap" FontSize="12.5" Text="Shows the engine checks while the app opens. When off, the same checks run quietly in the background." />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowSplash}" VerticalAlignment="Center" />
+            </Grid>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="12">
+        <TextBlock Classes="caption" Text="WHAT SHREDDING CAN AND CAN'T DO" />
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="Auto,*">
+              <Path Classes="icon" Data="{StaticResource IconCheck}" Stroke="{DynamicResource Success}" Margin="0,1,12,0" VerticalAlignment="Top" />
+              <TextBlock Grid.Column="1" Classes="wrap" FontSize="13" Text="On hard drives (HDD): data is overwritten in place, including the slack after the end of the file, alternate data streams (Windows) and tiny files stored inside the file table. Names and timestamps are scrubbed." />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*">
+              <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{DynamicResource Warning}" Margin="0,1,12,0" VerticalAlignment="Top" />
+              <TextBlock Grid.Column="1" Classes="wrap" FontSize="13" Text="On SSDs, NVMe and USB flash: the drive's controller may write each pass to new cells, so old copies can survive until it erases them internally. Shredding still removes the file from the file system and every normal recovery tool. For real certainty use full-disk encryption (BitLocker / LUKS)." />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*">
+              <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{DynamicResource Warning}" Margin="0,1,12,0" VerticalAlignment="Top" />
+              <TextBlock Grid.Column="1" Classes="wrap" FontSize="13" Text="Copies elsewhere aren't touched: cloud sync (OneDrive, Dropbox, Google Drive) version history, backups, System Restore / snapshots, Btrfs/ZFS/ReFS copy-on-write blocks, and the file-system journal, which may remember old names." />
+            </Grid>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="12">
+        <TextBlock Classes="caption" Text="HELP" />
+        <Border Classes="card" Padding="0">
+          <Grid ColumnDefinitions="*,Auto" Margin="22,18">
+            <StackPanel Spacing="3">
+              <TextBlock Text="Introduction and setup" FontWeight="SemiBold" />
+              <TextBlock Classes="muted wrap" FontSize="12.5" Text="Walks through why shredding matters and how it works, then asks the setup questions again, starting from your current settings." />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Show again" Command="{Binding ShowIntroductionCommand}" VerticalAlignment="Center" Margin="16,0,0,0" />
+          </Grid>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="12">
+        <TextBlock Classes="caption" Text="ABOUT" />
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock FontWeight="SemiBold"><Run Text="{Binding ProductName}" /><Run Text=" " /><Run Text="{Binding Version}" /></TextBlock>
+            <TextBlock Classes="muted wrap" FontSize="12.5" Text="No telemetry and no network access. The activity log keeps counts and sizes only, never file names." />
+            <TextBlock Classes="muted wrap" FontSize="12.5" Text="Overwrite techniques follow GNU coreutils shred, Eraser, BleachBit and Sysinternals SDelete; erase standards: NIST SP 800-88, DoD 5220.22-M, Peter Gutmann (1996), Bruce Schneier (1996). Built with .NET (MIT), Avalonia (MIT), CommunityToolkit.Mvvm (MIT), SkiaSharp (MIT), the Inter typeface (SIL OFL 1.1) and Lucide icons (ISC)." />
+            <TextBlock Classes="muted wrap" FontSize="12.5" Text="{Binding SyncFoldersText}" />
+            <StackPanel Spacing="2">
+              <TextBlock Classes="muted" FontSize="12" Text="SHA-256 of this executable (compare it with the published hash):" />
+              <SelectableTextBlock Text="{Binding Fingerprint}" FontFamily="{StaticResource MonoFont}" FontSize="12" TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock Classes="muted" FontSize="12"><Run Text="Settings live in " /><Run Text="{Binding DataFolder}" FontFamily="{StaticResource MonoFont}" /></TextBlock>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

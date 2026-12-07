@@ -1,0 +1,124 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Obliterator.App.ViewModels"
+             x:Class="Obliterator.App.Views.AutopilotView"
+             x:DataType="vm:AutopilotViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="56,52,56,40" MaxWidth="1120" Spacing="26">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="display" Text="Trash autopilot" />
+        <TextBlock Classes="lead" MaxWidth="620" HorizontalAlignment="Left">
+          <Run Text="Decide what happens to things you delete. Emptying the" />
+          <Run Text="{Binding BinName}" />
+          <Run Text="normally just unlinks files — autopilot overwrites them first." />
+        </TextBlock>
+      </StackPanel>
+
+      <!-- Bin status card -->
+      <Border Classes="card">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Border Width="48" Height="48" CornerRadius="8" Background="{DynamicResource SurfaceSunken}">
+            <Path Classes="icon" Data="{StaticResource IconTrash}" Width="20" Height="20" Stroke="{DynamicResource TextPrimary}" />
+          </Border>
+          <StackPanel Grid.Column="1" Margin="16,0" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Classes="title" Text="{Binding BinSummary}" />
+            <TextBlock Classes="muted" Text="{Binding BinDetail}" />
+          </StackPanel>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button Classes="ghost" Content="Refresh" Command="{Binding RefreshCommand}" IsVisible="{Binding !IsBusy}" />
+            <Button Classes="primary" Command="{Binding ShredNowCommand}" IsEnabled="{Binding BinHasItems}" IsVisible="{Binding !IsBusy}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="icon" Data="{StaticResource IconShred}" Width="15" Height="15" />
+                <TextBlock Text="Shred now" />
+              </StackPanel>
+            </Button>
+            <Button Content="Stop" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+      <StackPanel Spacing="8" IsVisible="{Binding IsBusy}">
+        <ProgressBar Value="{Binding Progress}" Maximum="100" />
+      </StackPanel>
+      <TextBlock Classes="muted" Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Margin="2,-14,0,0" />
+
+      <!-- Mode cards -->
+      <StackPanel Spacing="12">
+        <TextBlock Classes="caption" Text="WHEN SOMETHING IS DELETED" />
+        <UniformGrid Columns="2">
+          <RadioButton Classes="option" GroupName="mode" IsChecked="{Binding ModeOff}" Margin="0,0,10,10">
+            <Grid ColumnDefinitions="Auto,*">
+              <Path Classes="icon" Data="{StaticResource IconPower}" VerticalAlignment="Top" Margin="0,2,12,0" />
+              <StackPanel Grid.Column="1" Spacing="3">
+                <TextBlock Text="Off" FontWeight="SemiBold" />
+                <TextBlock Classes="muted wrap" FontSize="12" Text="Normal behaviour. Shred the bin by hand when you want." />
+              </StackPanel>
+            </Grid>
+          </RadioButton>
+          <RadioButton Classes="option" GroupName="mode" IsChecked="{Binding ModeInstant}" Margin="0,0,0,10">
+            <Grid ColumnDefinitions="Auto,*">
+              <Path Classes="icon" Data="{StaticResource IconZap}" VerticalAlignment="Top" Margin="0,2,12,0" />
+              <StackPanel Grid.Column="1" Spacing="3">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Text="Shred instantly" FontWeight="SemiBold" />
+                  <Border Classes="pill accent" Padding="7,0"><TextBlock Text="Replaces Delete" FontSize="11" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" /></Border>
+                </StackPanel>
+                <TextBlock Classes="muted wrap" FontSize="12" Text="Everything you delete is shredded the moment it reaches the bin." />
+              </StackPanel>
+            </Grid>
+          </RadioButton>
+          <RadioButton Classes="option" GroupName="mode" IsChecked="{Binding ModeOlderThan}" Margin="0,0,10,0">
+            <Grid ColumnDefinitions="Auto,*">
+              <Path Classes="icon" Data="{StaticResource IconClock}" VerticalAlignment="Top" Margin="0,2,12,0" />
+              <StackPanel Grid.Column="1" Spacing="3">
+                <TextBlock Text="After a grace period" FontWeight="SemiBold" />
+                <TextBlock Classes="muted wrap" FontSize="12" Text="Keep a window to restore mistakes, then shred automatically." />
+              </StackPanel>
+            </Grid>
+          </RadioButton>
+          <RadioButton Classes="option" GroupName="mode" IsChecked="{Binding ModeInterval}">
+            <Grid ColumnDefinitions="Auto,*">
+              <Path Classes="icon" Data="{StaticResource IconRepeat}" VerticalAlignment="Top" Margin="0,2,12,0" />
+              <StackPanel Grid.Column="1" Spacing="3">
+                <TextBlock Text="On a schedule" FontWeight="SemiBold" />
+                <TextBlock Classes="muted wrap" FontSize="12" Text="Shred everything in the bin every few hours or days." />
+              </StackPanel>
+            </Grid>
+          </RadioButton>
+        </UniformGrid>
+      </StackPanel>
+
+      <!-- Mode details -->
+      <Border Classes="card">
+        <StackPanel Spacing="16">
+          <TextBlock Classes="lead" Text="{Binding ModeSummary}" />
+          <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding ShowAmount}">
+            <TextBlock Text="{Binding AmountLabel}" VerticalAlignment="Center" FontWeight="Medium" />
+            <NumericUpDown Value="{Binding Amount}" Minimum="1" Maximum="10000" Increment="1" FormatString="0" Width="130" />
+            <ComboBox ItemsSource="{Binding Units}" SelectedIndex="{Binding UnitIndex}" Width="130" />
+          </StackPanel>
+          <Border Classes="divider" />
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Text="Method for the bin" FontWeight="Medium" />
+              <TextBlock Classes="muted" Text="One random pass is fast and enough for automatic runs." />
+            </StackPanel>
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Methods}" SelectedItem="{Binding TrashMethod}" Width="280" VerticalAlignment="Center">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:MethodOption">
+                  <TextBlock><Run Text="{Binding Name}" /><Run Text=" · " Foreground="{DynamicResource TextTertiary}" /><Run Text="{Binding Passes}" Foreground="{DynamicResource TextSecondary}" /></TextBlock>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <Border Classes="sunken">
+            <Grid ColumnDefinitions="Auto,*">
+              <Path Classes="icon" Data="{StaticResource IconInfo}" Width="15" Height="15" VerticalAlignment="Top" Margin="0,2,10,0" />
+              <TextBlock Grid.Column="1" Classes="muted wrap" FontSize="12"
+                         Text="Autopilot runs while Obliterator is open or in the tray. Turn on “Start with my computer” in Integrations so it's always on. Shift+Delete skips the bin entirely — use “Shred permanently” from the right-click menu instead." />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,765 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Obliterator.App.ViewModels"
+             xmlns:v="using:Obliterator.App.Views"
+             xmlns:il="using:Obliterator.App.Views.Illustrations"
+             xmlns:sys="using:System"
+             x:Class="Obliterator.App.Views.OnboardingView"
+             x:DataType="vm:OnboardingViewModel"
+             Background="{DynamicResource Canvas}">
+
+  <!--
+    First-run setup. Each step is a view model with its own template below; the TransitioningContentControl
+    swaps them, so a step's illustration is only in the visual tree (and animating) while it is on screen.
+    Two-column steps put the words and questions on the left and the illustration on the right.
+  -->
+  <UserControl.Styles>
+    <Style Selector="Grid.step">
+      <Setter Property="Margin" Value="56,36,56,28" />
+      <Setter Property="MaxWidth" Value="1120" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.hero">
+      <Setter Property="Margin" Value="56,40" />
+      <Setter Property="MaxWidth" Value="580" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.eyebrow">
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="LetterSpacing" Value="0.8" />
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="TextBlock.headline">
+      <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+      <Setter Property="FontSize" Value="30" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="LetterSpacing" Value="-0.5" />
+      <Setter Property="LineHeight" Value="36" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.body">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="LineHeight" Value="21" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.point">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="LineHeight" Value="19" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.note">
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="LineHeight" Value="18" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+
+    <!-- Round icon badges next to points -->
+    <Style Selector="Border.bubble">
+      <Setter Property="Width" Value="30" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="CornerRadius" Value="15" />
+      <Setter Property="Margin" Value="0,0,14,0" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    </Style>
+    <Style Selector="Border.bubble Path.icon">
+      <Setter Property="Width" Value="15" />
+      <Setter Property="Height" Value="15" />
+      <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="Border.bubble.warn">
+      <Setter Property="Background" Value="{DynamicResource WarningSoft}" />
+    </Style>
+    <Style Selector="Border.bubble.warn Path.icon">
+      <Setter Property="Stroke" Value="{DynamicResource Warning}" />
+    </Style>
+    <Style Selector="Border.bubble.danger">
+      <Setter Property="Background" Value="{DynamicResource DangerSoft}" />
+    </Style>
+    <Style Selector="Border.bubble.danger Path.icon">
+      <Setter Property="Stroke" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="Border.number">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Margin" Value="0,0,14,0" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    </Style>
+    <Style Selector="Border.number > TextBlock">
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Small status tags -->
+    <Style Selector="Border.tag">
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="7,1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceHover}" />
+    </Style>
+    <Style Selector="Border.tag > TextBlock">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="Border.tag.accent">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    </Style>
+    <Style Selector="Border.tag.accent > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="Border.tag.good">
+      <Setter Property="Background" Value="{DynamicResource SuccessSoft}" />
+    </Style>
+    <Style Selector="Border.tag.good > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Success}" />
+    </Style>
+    <Style Selector="Border.tag.warn">
+      <Setter Property="Background" Value="{DynamicResource WarningSoft}" />
+    </Style>
+    <Style Selector="Border.tag.warn > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Warning}" />
+    </Style>
+
+    <!-- Callouts under a question -->
+    <Style Selector="Border.notice">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="14,11" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceSunken}" />
+    </Style>
+    <Style Selector="Border.notice.warn">
+      <Setter Property="Background" Value="{DynamicResource WarningSoft}" />
+    </Style>
+
+    <!-- The panel holding an illustration -->
+    <Style Selector="Border.stage">
+      <Setter Property="Background" Value="{DynamicResource Surface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Hairline}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="28,26" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Level bars light up in the accent colour on the chosen card -->
+    <Style Selector="RadioButton.option:checked Border.bar.on">
+      <Setter Property="Background" Value="{DynamicResource Accent}" />
+    </Style>
+
+    <!-- Mock right-click menu on the shortcuts step -->
+    <Style Selector="Border.menu">
+      <Setter Property="Background" Value="{DynamicResource Surface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Hairline}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="4" />
+      <Setter Property="BoxShadow" Value="0 8 24 0 #30000000" />
+    </Style>
+    <Style Selector="Border.menuItem">
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Border.menuItem > TextBlock">
+      <Setter Property="FontSize" Value="12.5" />
+    </Style>
+    <Style Selector="Border.menuItem.highlight">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    </Style>
+
+    <!-- Footer progress -->
+    <Style Selector="Border.segment">
+      <Setter Property="Height" Value="4" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="Background" Value="{DynamicResource HairlineStrong}" />
+    </Style>
+    <Style Selector="Border.segment.done">
+      <Setter Property="Background" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="Border.segment.current">
+      <Setter Property="Background" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="TextBlock.segment">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+    </Style>
+    <Style Selector="TextBlock.segment.current">
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+  </UserControl.Styles>
+
+  <UserControl.DataTemplates>
+
+    <!-- ===== Welcome ===== -->
+    <DataTemplate DataType="vm:WelcomeStep">
+      <ScrollViewer>
+        <StackPanel Classes="hero">
+          <v:AppTile Width="88" Height="88" HorizontalAlignment="Center" />
+          <TextBlock Classes="headline" Text="Welcome to Obliterator" TextAlignment="Center" Margin="0,28,0,0" />
+          <TextBlock Classes="body" TextAlignment="Center" Margin="0,12,0,0" FontSize="15" LineHeight="23"
+                     Text="Deleting a file doesn't really erase it. Obliterator does. Take a minute to see how it works and set it up the way you like." />
+          <Border Classes="card" Padding="8" Margin="0,30,0,0">
+            <StackPanel>
+              <Grid ColumnDefinitions="Auto,*" Margin="12,10">
+                <Border Classes="bubble danger"><Path Classes="icon" Data="{StaticResource IconAlert}" /></Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Why deleting isn't enough" FontWeight="SemiBold" />
+                  <TextBlock Classes="note" Text="What a normal delete leaves behind on the disk." />
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*" Margin="12,10">
+                <Border Classes="bubble"><Path Classes="icon" Data="{StaticResource IconShred}" /></Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="How shredding works" FontWeight="SemiBold" />
+                  <TextBlock Classes="note" Text="Overwrite, verify, scrub the name, remove. And what it can't reach." />
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*" Margin="12,10">
+                <Border Classes="bubble"><Path Classes="icon" Data="{StaticResource IconSliders}" /></Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Three quick questions" FontWeight="SemiBold" />
+                  <TextBlock Classes="note" Text="{Binding QuestionsNote}" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </Border>
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,22,0,0">
+            <Path Classes="icon" Data="{StaticResource IconShield}" Width="14" Height="14" VerticalAlignment="Center" />
+            <TextBlock Classes="muted" FontSize="12" Text="{Binding PrivacyNote}" VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+
+    <!-- ===== Why it matters ===== -->
+    <DataTemplate DataType="vm:WhyStep">
+      <ScrollViewer>
+        <Grid Classes="step" ColumnDefinitions="10*,48,12*">
+          <StackPanel Spacing="14" VerticalAlignment="Center">
+            <TextBlock Classes="eyebrow" Text="WHY IT MATTERS" />
+            <TextBlock Classes="headline" Text="Deleting a file doesn't erase it." />
+            <TextBlock Classes="body" Text="{Binding Lead}" />
+            <StackPanel Spacing="14" Margin="0,8,0,0">
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="bubble danger"><Path Classes="icon" Data="{StaticResource IconAlert}" /></Border>
+                <TextBlock Grid.Column="1" Classes="point" Text="Free recovery apps scan the free space for exactly those leftovers and bring files back in minutes." />
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="bubble warn"><Path Classes="icon" Data="{StaticResource IconDrive}" /></Border>
+                <TextBlock Grid.Column="1" Classes="point" Text="{Binding HandOver}" />
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="bubble"><Path Classes="icon" Data="{StaticResource IconCheck}" /></Border>
+                <TextBlock Grid.Column="1" Classes="point" Text="Obliterator overwrites the contents before deleting, so there's nothing left to bring back." />
+              </Grid>
+            </StackPanel>
+          </StackPanel>
+          <Border Grid.Column="2" Classes="stage">
+            <il:DeleteVsShredIllustration />
+          </Border>
+        </Grid>
+      </ScrollViewer>
+    </DataTemplate>
+
+    <!-- ===== How it works ===== -->
+    <DataTemplate DataType="vm:HowStep">
+      <ScrollViewer>
+        <Grid Classes="step" ColumnDefinitions="10*,48,12*">
+          <StackPanel Spacing="14" VerticalAlignment="Center">
+            <TextBlock Classes="eyebrow" Text="HOW IT WORKS" />
+            <TextBlock Classes="headline" Text="Four steps, for every file." />
+            <TextBlock Classes="body" Text="The same thing happens whether you drop a file on the window, use the right-click menu or let Trash autopilot do it." />
+            <StackPanel Spacing="14" Margin="0,8,0,0">
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="number"><TextBlock Text="1" /></Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="Overwrite" FontWeight="SemiBold" />
+                  <TextBlock Classes="note" Text="{Binding OverwriteDetail}" />
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="number"><TextBlock Text="2" /></Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="Verify" FontWeight="SemiBold" />
+                  <TextBlock Classes="note" Text="The last pass is read straight back from the disk, bypassing the cache, and compared." />
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="number"><TextBlock Text="3" /></Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="Scrub the name" FontWeight="SemiBold" />
+                  <TextBlock Classes="note" Text="The name is replaced with random characters several times and the dates are reset, so the file system forgets it too." />
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="number"><TextBlock Text="4" /></Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="Remove" FontWeight="SemiBold" />
+                  <TextBlock Classes="note" Text="Only then is the file deleted. The activity log keeps counts and sizes, never names." />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </StackPanel>
+          <Border Grid.Column="2" Classes="stage">
+            <il:ShredPipelineIllustration />
+          </Border>
+        </Grid>
+      </ScrollViewer>
+    </DataTemplate>
+
+    <!-- ===== Good to know ===== -->
+    <DataTemplate DataType="vm:LimitsStep">
+      <ScrollViewer>
+        <Grid Classes="step" ColumnDefinitions="10*,48,12*">
+          <StackPanel Spacing="14" VerticalAlignment="Center">
+            <TextBlock Classes="eyebrow" Text="GOOD TO KNOW" />
+            <TextBlock Classes="headline" Text="What shredding can't reach." />
+            <TextBlock Classes="body" Text="Shredding removes a file from this disk for good. Copies kept somewhere else are out of its reach." />
+            <StackPanel Spacing="16" Margin="0,8,0,0">
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="bubble warn"><Path Classes="icon" Data="{StaticResource IconDrive}" /></Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="SSDs, NVMe drives and USB sticks" FontWeight="SemiBold" />
+                  <TextBlock Classes="note" Text="{Binding FlashText}" />
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="bubble warn"><Path Classes="icon" Data="{StaticResource IconCloud}" /></Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="Cloud-synced folders" FontWeight="SemiBold" />
+                  <TextBlock Classes="note" Text="{Binding CloudGeneral}" />
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="bubble warn"><Path Classes="icon" Data="{StaticResource IconArchive}" /></Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="Backups and snapshots" FontWeight="SemiBold" />
+                  <TextBlock Classes="note" Text="{Binding BackupText}" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- The same three points, checked against this computer -->
+          <Border Grid.Column="2" Classes="stage">
+            <StackPanel Spacing="16">
+              <TextBlock Classes="caption" Text="ON THIS DEVICE" />
+              <TextBlock Classes="note" Text="Checking your drives…" IsVisible="{Binding IsLoading}" />
+              <ItemsControl ItemsSource="{Binding Drives}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><StackPanel Spacing="14" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DriveRow">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Border Width="38" Height="38" CornerRadius="8" Background="{DynamicResource SurfaceSunken}" VerticalAlignment="Top">
+                        <Path Classes="icon" Data="{StaticResource IconDrive}" Stroke="{DynamicResource TextPrimary}" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="12,0" Spacing="2">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="muted" FontSize="12" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" />
+                        <ProgressBar Value="{Binding UsedPercent}" Maximum="100" Margin="0,5,0,0" />
+                      </StackPanel>
+                      <Border Grid.Column="2" Classes="tag" Classes.warn="{Binding IsFlash}" Classes.good="{Binding IsRotational}" VerticalAlignment="Top">
+                        <TextBlock Text="{Binding Media}" />
+                      </Border>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Border Classes="divider" />
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border Width="38" Height="38" CornerRadius="8" Background="{DynamicResource SurfaceSunken}" VerticalAlignment="Top">
+                  <Path Classes="icon" Data="{StaticResource IconCloud}" Stroke="{DynamicResource TextPrimary}" />
+                </Border>
+                <StackPanel Grid.Column="1" Margin="12,0" Spacing="2">
+                  <TextBlock Text="Cloud sync" FontWeight="SemiBold" />
+                  <TextBlock Classes="note" FontSize="12" Text="{Binding CloudText}" />
+                </StackPanel>
+                <Panel Grid.Column="2" VerticalAlignment="Top">
+                  <Border Classes="tag warn" IsVisible="{Binding HasCloud}"><TextBlock Text="Found" /></Border>
+                  <Border Classes="tag good" IsVisible="{Binding !HasCloud}"><TextBlock Text="None" /></Border>
+                </Panel>
+              </Grid>
+              <Border Classes="notice" IsVisible="{Binding !IsLoading}">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Path Classes="icon" Data="{StaticResource IconInfo}" Width="15" Height="15" VerticalAlignment="Top" Margin="0,2,10,0" />
+                  <TextBlock Grid.Column="1" Classes="note" Foreground="{DynamicResource TextPrimary}" Text="{Binding Advice}" />
+                </Grid>
+              </Border>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </ScrollViewer>
+    </DataTemplate>
+
+    <!-- ===== Question 1: security level ===== -->
+    <DataTemplate DataType="vm:LevelStep">
+      <ScrollViewer>
+        <Grid Classes="step" ColumnDefinitions="11*,48,10*">
+          <StackPanel Spacing="14" VerticalAlignment="Center">
+            <TextBlock Classes="eyebrow" Text="QUESTION 1 OF 3" />
+            <TextBlock Classes="headline" Text="How thorough should shredding be?" />
+            <TextBlock Classes="body" Text="More passes take longer but add little on today's drives. You can still pick a different level for any shred on the Home page." />
+            <ItemsControl ItemsSource="{Binding Options}" Margin="0,6,0,0">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MethodOption">
+                  <RadioButton Classes="option" GroupName="onboarding-level" IsChecked="{Binding IsSelected}"
+                               AutomationProperties.Name="{Binding LevelName}" AutomationProperties.HelpText="{Binding Protects}">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                        <Border Classes="bar" Height="8" Classes.on="{Binding Bar1}" />
+                        <Border Classes="bar" Height="11" Classes.on="{Binding Bar2}" />
+                        <Border Classes="bar" Height="14" Classes.on="{Binding Bar3}" />
+                        <Border Classes="bar" Height="17" Classes.on="{Binding Bar4}" />
+                        <Border Classes="bar" Height="20" Classes.on="{Binding Bar5}" />
+                        <Border Classes="bar" Height="23" Classes.on="{Binding Bar6}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" Margin="16,0,12,0" Spacing="3" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <TextBlock FontWeight="SemiBold" VerticalAlignment="Center"><Run Text="{Binding LevelName}" /><Run Text=" · " Foreground="{DynamicResource TextTertiary}" /><Run Text="{Binding Name}" FontWeight="Normal" Foreground="{DynamicResource TextSecondary}" /></TextBlock>
+                          <Border Classes="tag accent" IsVisible="{Binding IsRecommended}"><TextBlock Text="Recommended" /></Border>
+                        </StackPanel>
+                        <TextBlock Classes="note" FontSize="12" Text="{Binding Protects}" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="{Binding TimeFactor}" VerticalAlignment="Center" />
+                    </Grid>
+                  </RadioButton>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <CheckBox IsChecked="{Binding Verify}" Margin="2,0,0,0" AutomationProperties.Name="Read each shred back from the disk to check it">
+              <TextBlock Classes="point" Text="Read each shred back from the disk to check it (recommended)" />
+            </CheckBox>
+          </StackPanel>
+
+          <Border Grid.Column="2" Classes="stage">
+            <StackPanel Spacing="18">
+              <il:OverwritePassesIllustration Method="{Binding Method}" Verify="{Binding Verify}" />
+              <Border Classes="divider" />
+              <StackPanel Spacing="6">
+                <TextBlock Classes="point" Text="{Binding Selected.Description}" />
+                <TextBlock Classes="note" Text="{Binding Estimate}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </ScrollViewer>
+    </DataTemplate>
+
+    <!-- ===== Question 2: Recycle Bin / Trash ===== -->
+    <DataTemplate DataType="vm:BinStep">
+      <ScrollViewer>
+        <Grid Classes="step" ColumnDefinitions="11*,48,10*">
+          <StackPanel Spacing="14" VerticalAlignment="Center">
+            <TextBlock Classes="eyebrow" Text="QUESTION 2 OF 3" />
+            <TextBlock Classes="headline" Text="What should happen to things you delete?" />
+            <TextBlock Classes="body" Text="{Binding Lead}" />
+            <StackPanel Spacing="8" Margin="0,6,0,0">
+              <RadioButton Classes="option" GroupName="onboarding-bin" IsChecked="{Binding ModeOff}" AutomationProperties.Name="Leave it to me">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Path Classes="icon" Data="{StaticResource IconPower}" VerticalAlignment="Top" Margin="0,1,14,0" />
+                  <StackPanel Grid.Column="1" Spacing="3">
+                    <TextBlock Text="Leave it to me" FontWeight="SemiBold" />
+                    <TextBlock Classes="note" FontSize="12" Text="{Binding OffText}" />
+                  </StackPanel>
+                </Grid>
+              </RadioButton>
+              <RadioButton Classes="option" GroupName="onboarding-bin" IsChecked="{Binding ModeOlderThan}" AutomationProperties.Name="Shred after a grace period">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Path Classes="icon" Data="{StaticResource IconClock}" VerticalAlignment="Top" Margin="0,1,14,0" />
+                  <StackPanel Grid.Column="1" Spacing="3">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="Shred after a grace period" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <Border Classes="tag accent"><TextBlock Text="Good balance" /></Border>
+                    </StackPanel>
+                    <TextBlock Classes="note" FontSize="12" Text="Deleted items stay restorable for a while, then they're shredded automatically." />
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
+                      <TextBlock Classes="muted" Text="Keep items for" VerticalAlignment="Center" />
+                      <ComboBox ItemsSource="{Binding GraceOptions}" SelectedItem="{Binding Grace}" Width="130" AutomationProperties.Name="Keep items for" />
+                    </StackPanel>
+                  </StackPanel>
+                </Grid>
+              </RadioButton>
+              <RadioButton Classes="option" GroupName="onboarding-bin" IsChecked="{Binding ModeInstant}" AutomationProperties.Name="Shred instantly">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Path Classes="icon" Data="{StaticResource IconZap}" VerticalAlignment="Top" Margin="0,1,14,0" />
+                  <StackPanel Grid.Column="1" Spacing="3">
+                    <TextBlock Text="Shred instantly" FontWeight="SemiBold" />
+                    <TextBlock Classes="note" FontSize="12" Text="Anything you delete is shredded about two seconds later. Delete means gone for good." />
+                  </StackPanel>
+                </Grid>
+              </RadioButton>
+              <RadioButton Classes="option" GroupName="onboarding-bin" IsChecked="{Binding ModeInterval}" IsVisible="{Binding HasSchedule}"
+                           AutomationProperties.Name="Keep my schedule">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Path Classes="icon" Data="{StaticResource IconRepeat}" VerticalAlignment="Top" Margin="0,1,14,0" />
+                  <StackPanel Grid.Column="1" Spacing="3">
+                    <TextBlock Text="Keep my schedule" FontWeight="SemiBold" />
+                    <TextBlock Classes="note" FontSize="12" Text="{Binding ScheduleText}" />
+                  </StackPanel>
+                </Grid>
+              </RadioButton>
+            </StackPanel>
+            <Border Classes="notice" Classes.warn="{Binding NoticeIsWarning}" IsVisible="{Binding HasNotice}">
+              <Grid ColumnDefinitions="Auto,*">
+                <Panel Margin="0,1,10,0" VerticalAlignment="Top">
+                  <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{DynamicResource Warning}" Width="15" Height="15" IsVisible="{Binding NoticeIsWarning}" />
+                  <Path Classes="icon" Data="{StaticResource IconInfo}" Width="15" Height="15" IsVisible="{Binding !NoticeIsWarning}" />
+                </Panel>
+                <TextBlock Grid.Column="1" Classes="note" Foreground="{DynamicResource TextPrimary}" Text="{Binding Notice}" />
+              </Grid>
+            </Border>
+          </StackPanel>
+
+          <Border Grid.Column="2" Classes="stage">
+            <StackPanel Spacing="18">
+              <il:BinTimelineIllustration Mode="{Binding Mode}" BinName="{Binding BinName}" HoldText="{Binding HoldText}" />
+              <Border Classes="divider" />
+              <TextBlock Classes="note" Text="{Binding FootNote}" />
+            </StackPanel>
+          </Border>
+        </Grid>
+      </ScrollViewer>
+    </DataTemplate>
+
+    <!-- ===== Question 3: shortcuts and appearance ===== -->
+    <DataTemplate DataType="vm:SetupStep">
+      <ScrollViewer>
+        <Grid Classes="step" ColumnDefinitions="11*,48,10*">
+          <StackPanel Spacing="14" VerticalAlignment="Center">
+            <TextBlock Classes="eyebrow" Text="QUESTION 3 OF 3" />
+            <TextBlock Classes="headline" Text="Shred from anywhere." />
+            <TextBlock Classes="body" Text="Two shortcuts, so you don't have to open the app first." />
+            <Border Classes="card" Padding="0" Margin="0,6,0,0">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto" Margin="20,16">
+                  <StackPanel Spacing="3">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="Shred from the right-click menu" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <Border Classes="tag accent"><TextBlock Text="Recommended" /></Border>
+                    </StackPanel>
+                    <TextBlock Classes="note" FontSize="12" Text="{Binding ContextMenuHint}" />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding ContextMenu}" VerticalAlignment="Center" Margin="16,0,0,0"
+                                AutomationProperties.Name="Shred from the right-click menu" />
+                </Grid>
+                <Border Classes="divider" />
+                <Grid ColumnDefinitions="*,Auto" Margin="20,16">
+                  <StackPanel Spacing="3">
+                    <TextBlock Text="Start with my computer" FontWeight="SemiBold" />
+                    <TextBlock Classes="note" FontSize="12" Text="{Binding LoginHint}" />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding StartAtLogin}" VerticalAlignment="Center" Margin="16,0,0,0"
+                                AutomationProperties.Name="Start with my computer" />
+                </Grid>
+                <Border Classes="notice warn" Margin="20,0,20,16" IsVisible="{Binding ShowAutopilotHint}">
+                  <Grid ColumnDefinitions="Auto,*">
+                    <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{DynamicResource Warning}" Width="15" Height="15" VerticalAlignment="Top" Margin="0,1,10,0" />
+                    <TextBlock Grid.Column="1" Classes="note" Foreground="{DynamicResource TextPrimary}" Text="{Binding AutopilotHint}" />
+                  </Grid>
+                </Border>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Classes="caption" Text="APPEARANCE" Margin="0,8,0,0" />
+            <UniformGrid Columns="3">
+              <RadioButton Classes="option" GroupName="onboarding-theme" IsChecked="{Binding ThemeSystem}" Margin="0,0,8,0" AutomationProperties.Name="Match system">
+                <StackPanel Spacing="9">
+                  <Border Height="38" CornerRadius="5" BorderBrush="{DynamicResource HairlineStrong}" BorderThickness="1" ClipToBounds="True">
+                    <Grid ColumnDefinitions="*,*">
+                      <Border Background="#F5F5F5"><Border Background="#FFFFFF" CornerRadius="2" Margin="6,7,2,13" /></Border>
+                      <Border Grid.Column="1" Background="#1D1D1D"><Border Background="#2F2F2F" CornerRadius="2" Margin="2,7,6,13" /></Border>
+                    </Grid>
+                  </Border>
+                  <TextBlock Text="Match system" FontWeight="SemiBold" FontSize="12.5" />
+                </StackPanel>
+              </RadioButton>
+              <RadioButton Classes="option" GroupName="onboarding-theme" IsChecked="{Binding ThemeLight}" Margin="0,0,8,0" AutomationProperties.Name="Light">
+                <StackPanel Spacing="9">
+                  <Border Height="38" CornerRadius="5" Background="#F5F5F5" BorderBrush="{DynamicResource HairlineStrong}" BorderThickness="1">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <Border Background="#FFFFFF" CornerRadius="2" Margin="6,7,6,13" />
+                      <Ellipse Grid.Column="1" Width="8" Height="8" Fill="#0B8063" Margin="0,0,8,0" />
+                    </Grid>
+                  </Border>
+                  <TextBlock Text="Light" FontWeight="SemiBold" FontSize="12.5" />
+                </StackPanel>
+              </RadioButton>
+              <RadioButton Classes="option" GroupName="onboarding-theme" IsChecked="{Binding ThemeDark}" AutomationProperties.Name="Dark">
+                <StackPanel Spacing="9">
+                  <Border Height="38" CornerRadius="5" Background="#1D1D1D" BorderBrush="{DynamicResource HairlineStrong}" BorderThickness="1">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <Border Background="#2F2F2F" CornerRadius="2" Margin="6,7,6,13" />
+                      <Ellipse Grid.Column="1" Width="8" Height="8" Fill="#1FB98E" Margin="0,0,8,0" />
+                    </Grid>
+                  </Border>
+                  <TextBlock Text="Dark" FontWeight="SemiBold" FontSize="12.5" />
+                </StackPanel>
+              </RadioButton>
+            </UniformGrid>
+          </StackPanel>
+
+          <!-- What the two switches add: the menu entry, and the icon waiting in the tray -->
+          <Border Grid.Column="2" Classes="stage">
+            <StackPanel Spacing="16">
+              <Border Background="{DynamicResource SurfaceSunken}" BorderBrush="{DynamicResource Hairline}" BorderThickness="1" CornerRadius="8" Padding="20,22">
+                <!-- The mock is laid out at fixed sizes so the pointer lands on the menu entry; scale it down
+                     as a whole when the window is narrow instead of letting the menu get clipped. -->
+                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
+                  <Grid ColumnDefinitions="Auto,Auto">
+                    <!-- Wide enough that the name breaks after "tax-" like Explorer does, not mid-word -->
+                    <StackPanel Width="104" Spacing="8" VerticalAlignment="Top">
+                      <Border Width="58" Height="58" CornerRadius="8" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" HorizontalAlignment="Center">
+                        <Path Classes="icon" Data="{StaticResource IconFile}" Width="26" Height="26" Stroke="{DynamicResource Accent}" />
+                      </Border>
+                      <TextBlock Text="tax-return-2025.pdf" FontSize="11.5" TextAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Panel Grid.Column="1" Margin="14,26,0,0" HorizontalAlignment="Left">
+                      <Border Classes="menu" Width="210">
+                        <StackPanel>
+                          <Border Classes="menuItem"><TextBlock Text="Open" /></Border>
+                          <Border Classes="menuItem"><TextBlock Text="Open with…" /></Border>
+                          <Border Classes="menuItem"><TextBlock Text="Copy" /></Border>
+                          <Border Classes="menuItem"><TextBlock Text="Rename" /></Border>
+                          <Border Classes="divider" Margin="6,4" />
+                          <Border Classes="menuItem highlight" IsVisible="{Binding ContextMenu}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                              <v:AppTile Width="16" Height="16" VerticalAlignment="Center" />
+                              <TextBlock Text="Shred permanently" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </StackPanel>
+                          </Border>
+                          <Border Classes="menuItem"><TextBlock Text="Delete" /></Border>
+                          <Border Classes="menuItem"><TextBlock Text="Properties" /></Border>
+                        </StackPanel>
+                      </Border>
+                      <Path Data="{StaticResource IconPointer}" Fill="{DynamicResource TextPrimary}" Stroke="{DynamicResource Surface}" StrokeThickness="1.5"
+                            Width="17" Height="17" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Top"
+                            Margin="150,146,0,0" IsVisible="{Binding ContextMenu}" />
+                    </Panel>
+                  </Grid>
+                </Viewbox>
+              </Border>
+              <Border Background="{DynamicResource SurfaceSunken}" BorderBrush="{DynamicResource Hairline}" BorderThickness="1" CornerRadius="8" Padding="16,12">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="After a restart" FontWeight="SemiBold" FontSize="12.5" />
+                    <TextBlock Classes="muted" FontSize="12" Text="Waiting in the tray, autopilot ready" IsVisible="{Binding StartAtLogin}" />
+                    <TextBlock Classes="muted" FontSize="12" Text="Opens only when you start it" IsVisible="{Binding !StartAtLogin}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Border Width="13" Height="13" CornerRadius="3" Background="{DynamicResource HairlineStrong}" VerticalAlignment="Center" />
+                    <Border Width="13" Height="13" CornerRadius="3" Background="{DynamicResource HairlineStrong}" VerticalAlignment="Center" />
+                    <v:AppTile Width="18" Height="18" VerticalAlignment="Center" IsVisible="{Binding StartAtLogin}" />
+                    <TextBlock Classes="muted" FontSize="11.5" Text="09:41" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </ScrollViewer>
+    </DataTemplate>
+
+    <!-- ===== Summary ===== -->
+    <DataTemplate DataType="vm:DoneStep">
+      <ScrollViewer>
+        <StackPanel Classes="hero">
+          <Border Width="72" Height="72" CornerRadius="36" Background="{DynamicResource SuccessSoft}" HorizontalAlignment="Center">
+            <Path Classes="icon" Data="{StaticResource IconCheck}" Stroke="{DynamicResource Success}" StrokeThickness="2.6" Width="30" Height="30" />
+          </Border>
+          <TextBlock Classes="headline" Text="You're all set." TextAlignment="Center" Margin="0,24,0,0" />
+          <TextBlock Classes="body" TextAlignment="Center" Margin="0,10,0,0"
+                     Text="This is how Obliterator is set up now. You can change any of it later in Preferences, Trash autopilot and Integrations." />
+          <Border Classes="card" Padding="20,6" Margin="0,26,0,0">
+            <ItemsControl ItemsSource="{Binding Summary}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SummaryRow">
+                  <Grid ColumnDefinitions="Auto,170,*" Margin="0,10">
+                    <Path Classes="icon" Data="{StaticResource IconCheck}" Stroke="{DynamicResource Success}" Width="15" Height="15" Margin="0,0,12,0" />
+                    <TextBlock Grid.Column="1" Classes="muted" FontSize="13" Text="{Binding Label}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding Value}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+          <Border Classes="notice warn" Margin="0,14,0,0" IsVisible="{Binding HasProblems}">
+            <ItemsControl ItemsSource="{Binding Problems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="sys:String">
+                  <Grid ColumnDefinitions="Auto,*" Margin="0,2">
+                    <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{DynamicResource Warning}" Width="15" Height="15" VerticalAlignment="Top" Margin="0,1,10,0" />
+                    <TextBlock Grid.Column="1" Classes="note" Foreground="{DynamicResource TextPrimary}" Text="{Binding}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+          <Border Classes="notice" Margin="0,14,0,0">
+            <Grid ColumnDefinitions="Auto,*">
+              <Path Classes="icon" Data="{StaticResource IconInfo}" Width="15" Height="15" VerticalAlignment="Top" Margin="0,2,10,0" />
+              <TextBlock Grid.Column="1" Classes="note" Foreground="{DynamicResource TextPrimary}" Text="{Binding Tip}" />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <Grid RowDefinitions="*,Auto">
+    <TransitioningContentControl Content="{Binding Current}">
+      <TransitioningContentControl.PageTransition>
+        <CrossFade Duration="0:0:0.22" />
+      </TransitioningContentControl.PageTransition>
+    </TransitioningContentControl>
+
+    <Border Grid.Row="1" Background="{DynamicResource AppBar}" BorderBrush="{DynamicResource Hairline}" BorderThickness="0,1,0,0" Padding="24,12">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Button Classes="ghost" Content="{Binding SkipText}" Command="{Binding SkipCommand}" IsVisible="{Binding CanSkip}"
+                Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+        <ItemsControl Grid.Column="1" ItemsSource="{Binding Segments}" IsVisible="{Binding ShowProgress}"
+                      HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16,0">
+          <!-- Every segment gets the width of the longest label, so the bars stay even whatever the
+               OS calls its bin, and still shrink (with ellipses) before the footer buttons get pushed out. -->
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ProgressSegment">
+              <StackPanel MinWidth="80" Margin="3,0" Spacing="6">
+                <Border Classes="segment" Classes.done="{Binding IsDone}" Classes.current="{Binding IsCurrent}" />
+                <TextBlock Classes="segment" Classes.current="{Binding IsCurrent}" Text="{Binding Label}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Content="Back" Command="{Binding BackCommand}" IsVisible="{Binding CanGoBack}" />
+          <Button Classes="primary" IsDefault="True" Command="{Binding NextCommand}" MinWidth="140" HorizontalContentAlignment="Center"
+                  AutomationProperties.Name="{Binding Current.ContinueText}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{Binding Current.ContinueText}" VerticalAlignment="Center" />
+              <Path Classes="icon" Data="{StaticResource IconArrowRight}" Width="14" Height="14" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

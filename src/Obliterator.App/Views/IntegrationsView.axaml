@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Obliterator.App.ViewModels"
+             x:Class="Obliterator.App.Views.IntegrationsView"
+             x:DataType="vm:IntegrationsViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="56,52,56,40" MaxWidth="1120" Spacing="26">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="display" Text="Right where you delete" />
+        <TextBlock Classes="lead" MaxWidth="620" HorizontalAlignment="Left"
+                   Text="Put shredding into your file manager and keep the autopilot running quietly in the background." />
+      </StackPanel>
+
+      <!-- Install card -->
+      <Border Classes="card" IsVisible="{Binding ShowInstallCard}" Background="{DynamicResource AccentSoft}" BorderThickness="0">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Border Width="44" Height="44" CornerRadius="8" Background="{DynamicResource Surface}">
+            <Path Classes="icon" Data="{StaticResource IconDownload}" Stroke="{DynamicResource Accent}" />
+          </Border>
+          <StackPanel Grid.Column="1" Margin="16,0" VerticalAlignment="Center" Spacing="3">
+            <TextBlock Text="Install Obliterator for this user" FontWeight="SemiBold" />
+            <TextBlock Classes="muted wrap" FontSize="12">
+              <Run Text="Copies the app to" />
+              <Run Text="{Binding InstallPath}" FontFamily="{StaticResource MonoFont}" />
+              <Run Text="so menus and autostart keep working even if you delete the download. No admin rights needed." />
+            </TextBlock>
+          </StackPanel>
+          <Button Grid.Column="2" Classes="primary" Content="Install" Command="{Binding InstallCommand}" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+      <Border Classes="card" Padding="0">
+        <StackPanel>
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="22,18">
+            <Path Classes="icon" Data="{StaticResource IconMenu}" VerticalAlignment="Top" Margin="0,2,14,0" />
+            <StackPanel Grid.Column="1" Spacing="3">
+              <TextBlock Text="“Shred permanently” in the right-click menu" FontWeight="SemiBold" />
+              <TextBlock Classes="muted wrap" FontSize="12.5" Text="{Binding ContextMenuHint}" />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="2" IsChecked="{Binding ContextMenu}" VerticalAlignment="Center" Margin="16,0,0,0" />
+          </Grid>
+          <Border Classes="divider" />
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="22,18">
+            <Path Classes="icon" Data="{StaticResource IconPower}" VerticalAlignment="Top" Margin="0,2,14,0" />
+            <StackPanel Grid.Column="1" Spacing="3">
+              <TextBlock Text="Start with my computer" FontWeight="SemiBold" />
+              <TextBlock Classes="muted wrap" FontSize="12.5" Text="{Binding LoginHint}" />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="2" IsChecked="{Binding StartAtLogin}" VerticalAlignment="Center" Margin="16,0,0,0" />
+          </Grid>
+          <Border Classes="divider" />
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="22,18">
+            <Path Classes="icon" Data="{StaticResource IconAutopilot}" VerticalAlignment="Top" Margin="0,2,14,0" />
+            <StackPanel Grid.Column="1" Spacing="3">
+              <TextBlock Text="Keep running in the tray when closed" FontWeight="SemiBold" />
+              <TextBlock Classes="muted wrap" FontSize="12.5" Text="Closing the window leaves the autopilot running. Quit from the tray icon." />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="2" IsChecked="{Binding RunInBackground}" VerticalAlignment="Center" Margin="16,0,0,0" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Classes="muted wrap" Text="{Binding Message}" />
+
+      <Border Classes="sunken" Padding="18">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Command line" FontWeight="SemiBold" />
+          <TextBlock Classes="muted wrap" FontSize="12.5" Text="Scripts and scheduled tasks can use the same engine:" />
+          <SelectableTextBlock FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource TextSecondary}"
+                               Text="Obliterator cli shred &lt;paths&gt; --method dod3 --yes&#10;Obliterator cli empty-trash --yes&#10;Obliterator cli wipe-free &lt;folder-on-drive&gt; --yes&#10;Obliterator cli methods" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

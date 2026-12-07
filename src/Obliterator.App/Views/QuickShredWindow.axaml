@@ -1,0 +1,86 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Obliterator.App.ViewModels"
+        xmlns:v="using:Obliterator.App.Views"
+        x:Class="Obliterator.App.Views.QuickShredWindow"
+        x:DataType="v:QuickShredWindow"
+        Title="Shred permanently"
+        Width="480" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterScreen" Topmost="True"
+        SystemDecorations="BorderOnly"
+        Icon="avares://Obliterator/Assets/obliterator.ico">
+  <Border Padding="26,24,26,22" Background="{DynamicResource Surface}">
+    <StackPanel Spacing="16">
+      <Grid ColumnDefinitions="Auto,*">
+        <v:AppTile Width="34" Height="34" VerticalAlignment="Top" />
+        <StackPanel Grid.Column="1" Margin="14,0,0,0" Spacing="3">
+          <TextBlock x:Name="TitleText" Classes="title" TextWrapping="Wrap" />
+          <TextBlock x:Name="SubtitleText" Classes="muted" TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
+
+      <!-- item preview; ItemsControl has no scrolling of its own, so a long selection needs the ScrollViewer -->
+      <Border Classes="sunken" Padding="12,10" x:Name="ItemsBox">
+        <ScrollViewer MaxHeight="140">
+          <ItemsControl x:Name="ItemsList">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Text="{Binding}" FontSize="12.5" TextTrimming="PathSegmentEllipsis" Margin="0,2" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Border>
+
+      <!-- confirm stage -->
+      <StackPanel x:Name="ConfirmPanel" Spacing="16">
+        <Grid ColumnDefinitions="Auto,*">
+          <TextBlock Text="Level" VerticalAlignment="Center" FontWeight="Medium" Margin="0,0,12,0" />
+          <ComboBox Grid.Column="1" x:Name="MethodBox" HorizontalAlignment="Stretch">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:MethodOption">
+                <TextBlock><Run Text="{Binding Level}" /><Run Text=" · " /><Run Text="{Binding LevelName}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Name}" Foreground="{DynamicResource TextSecondary}" /><Run Text=" · " Foreground="{DynamicResource TextSecondary}" /><Run Text="{Binding Passes}" Foreground="{DynamicResource TextSecondary}" /></TextBlock>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </Grid>
+        <TextBlock Classes="muted wrap" FontSize="12.5" Text="Overwritten, verified and deleted. This can't be undone — not even from the Recycle Bin." x:Name="WarningText" />
+        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" MinWidth="96" HorizontalContentAlignment="Center" />
+          <Button x:Name="ShredButton" Classes="danger" IsDefault="True" MinWidth="120" HorizontalContentAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Path Classes="icon" Data="{StaticResource IconShred}" Width="15" Height="15" />
+              <TextBlock Text="Shred" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </StackPanel>
+
+      <!-- progress stage -->
+      <StackPanel x:Name="ProgressPanel" Spacing="10" IsVisible="False">
+        <ProgressBar x:Name="Bar" Maximum="100" />
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock x:Name="ProgressText" Classes="muted" VerticalAlignment="Center" />
+          <Button x:Name="StopButton" Content="Stop" Grid.Column="1" />
+        </Grid>
+      </StackPanel>
+
+      <!-- result stage -->
+      <StackPanel x:Name="ResultPanel" Spacing="12" IsVisible="False">
+        <ScrollViewer x:Name="IssuesScroll" MaxHeight="160">
+          <ItemsControl x:Name="IssuesList">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:IssueRow">
+                <StackPanel Margin="0,3" Spacing="1">
+                  <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="Medium" TextTrimming="PathSegmentEllipsis" />
+                  <TextBlock Text="{Binding Message}" Classes="muted wrap" FontSize="12" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <Button x:Name="CloseButton" Classes="primary" Content="Close" HorizontalAlignment="Right" MinWidth="96" HorizontalContentAlignment="Center" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>

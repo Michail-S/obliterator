@@ -1,0 +1,104 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Obliterator.App.ViewModels"
+        xmlns:v="using:Obliterator.App.Views"
+        x:Class="Obliterator.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Obliterator"
+        Width="1180" Height="780" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Icon="avares://Obliterator/Assets/obliterator.ico">
+
+  <Window.DataTemplates>
+    <DataTemplate DataType="vm:ShredViewModel"><v:ShredView /></DataTemplate>
+    <DataTemplate DataType="vm:AutopilotViewModel"><v:AutopilotView /></DataTemplate>
+    <DataTemplate DataType="vm:FreeSpaceViewModel"><v:FreeSpaceView /></DataTemplate>
+    <DataTemplate DataType="vm:IntegrationsViewModel"><v:IntegrationsView /></DataTemplate>
+    <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView /></DataTemplate>
+    <DataTemplate DataType="vm:OnboardingViewModel"><v:OnboardingView /></DataTemplate>
+  </Window.DataTemplates>
+
+  <Grid RowDefinitions="Auto,*">
+    <!-- App bar. Not hit-testable on purpose: clicks fall through to Windows as title-bar clicks,
+         which gives native dragging, double-click to maximize, Snap and the system menu. -->
+    <Border Grid.Row="0" Background="{DynamicResource AppBar}" BorderBrush="{DynamicResource Hairline}" BorderThickness="0,0,0,1"
+            Height="44" x:Name="AppBar" IsHitTestVisible="False">
+      <Grid ColumnDefinitions="Auto,*,Auto" Margin="14,0,0,0">
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" IsHitTestVisible="False">
+          <v:AppTile Width="24" Height="24" />
+          <TextBlock Text="Obliterator" FontWeight="Bold" FontSize="13.5" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" x:Name="AppBarRight" IsHitTestVisible="False">
+          <Border Classes="pill" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Ellipse Width="7" Height="7" Fill="{DynamicResource Success}" VerticalAlignment="Center" IsVisible="{Binding EngineOk}" />
+              <Ellipse Width="7" Height="7" Fill="{DynamicResource Danger}" VerticalAlignment="Center" IsVisible="{Binding EngineFailed}" />
+              <TextBlock Text="{Binding EngineStatus}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- First-run setup. Hiding the pages underneath (rather than covering them) also keeps them out of the tab order. -->
+    <ContentControl Grid.Row="1" Content="{Binding Onboarding}" IsVisible="{Binding IsOnboarding}" />
+
+    <Grid Grid.Row="1" ColumnDefinitions="220,*" IsVisible="{Binding !IsOnboarding}">
+      <!-- Left navigation -->
+      <Border Grid.Column="0" Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Hairline}" BorderThickness="0,0,1,0">
+        <Grid RowDefinitions="*,Auto" Margin="10,14,10,14">
+          <StackPanel Grid.Row="0" Spacing="2">
+            <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsShred}">
+              <StackPanel Orientation="Horizontal" Spacing="11">
+                <Path Classes="icon" Data="{StaticResource IconShred}" />
+                <TextBlock Text="Home" VerticalAlignment="Center" />
+              </StackPanel>
+            </RadioButton>
+            <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsAutopilot}">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Path Classes="icon" Data="{StaticResource IconAutopilot}" />
+                <TextBlock Grid.Column="1" Text="Trash autopilot" VerticalAlignment="Center" Margin="11,0,0,0" />
+                <Border Grid.Column="2" Classes="pill" Padding="6,1" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding AutopilotBadge}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}" />
+                </Border>
+              </Grid>
+            </RadioButton>
+            <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsFreeSpace}">
+              <StackPanel Orientation="Horizontal" Spacing="11">
+                <Path Classes="icon" Data="{StaticResource IconDrive}" />
+                <TextBlock Text="Free space" VerticalAlignment="Center" />
+              </StackPanel>
+            </RadioButton>
+            <Border Classes="divider" Margin="6,10" />
+            <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsIntegrations}">
+              <StackPanel Orientation="Horizontal" Spacing="11">
+                <Path Classes="icon" Data="{StaticResource IconLayers}" />
+                <TextBlock Text="Integrations" VerticalAlignment="Center" />
+              </StackPanel>
+            </RadioButton>
+            <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsSettings}">
+              <StackPanel Orientation="Horizontal" Spacing="11">
+                <Path Classes="icon" Data="{StaticResource IconSliders}" />
+                <TextBlock Text="Preferences" VerticalAlignment="Center" />
+              </StackPanel>
+            </RadioButton>
+          </StackPanel>
+
+          <!-- Lifetime stat -->
+          <Border Grid.Row="1" Classes="card" Padding="14">
+            <StackPanel Spacing="3">
+              <TextBlock Classes="caption" Text="SHREDDED SO FAR" />
+              <TextBlock FontSize="22" FontWeight="Bold" Text="{Binding Shred.TotalShredded}" />
+              <TextBlock Classes="muted" FontSize="11.5" TextWrapping="Wrap">
+                <Run Text="{Binding Shred.TotalFiles}" /><Run Text=" files · names never logged" />
+              </TextBlock>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Border>
+
+      <!-- Content -->
+      <ContentControl Grid.Column="1" x:Name="PageHost" Content="{Binding CurrentPage}" />
+    </Grid>
+  </Grid>
+</Window>

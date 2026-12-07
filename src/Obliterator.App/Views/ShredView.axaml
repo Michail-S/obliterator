@@ -1,0 +1,234 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Obliterator.App.ViewModels"
+             x:Class="Obliterator.App.Views.ShredView"
+             x:DataType="vm:ShredViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="56,52,56,40" MaxWidth="1120" Spacing="26">
+
+      <!-- Header -->
+      <StackPanel Spacing="8">
+        <TextBlock Classes="display" Text="Delete it like you mean it." />
+        <TextBlock Classes="lead" MaxWidth="600" HorizontalAlignment="Left"
+                   Text="Files are overwritten in place, verified, renamed and only then removed — so recovery tools find nothing but noise." />
+      </StackPanel>
+
+      <!-- Drop zone (idle) -->
+      <Border x:Name="DropZone" IsVisible="{Binding IsIdle}" DragDrop.AllowDrop="True"
+              Background="{DynamicResource DropZone}" CornerRadius="8" MinHeight="210" Cursor="Hand">
+        <Panel>
+          <Rectangle x:Name="DashedBorder" RadiusX="8" RadiusY="8" Stroke="{DynamicResource HairlineStrong}"
+                     StrokeThickness="1.5" StrokeDashArray="5,4" />
+          <!-- empty state -->
+          <StackPanel IsVisible="{Binding IsEmpty}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14" Margin="24">
+            <Border Width="52" Height="52" CornerRadius="8" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Hairline}" BorderThickness="1" HorizontalAlignment="Center">
+              <Path Classes="icon" Data="{StaticResource IconUpload}" Width="22" Height="22" Stroke="{DynamicResource TextPrimary}" />
+            </Border>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Drop files or folders here" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <TextBlock Classes="muted" Text="or choose them yourself" HorizontalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+              <Button x:Name="AddFilesButton">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="icon" Data="{StaticResource IconFile}" Width="15" Height="15" />
+                  <TextBlock Text="Add files" />
+                </StackPanel>
+              </Button>
+              <Button x:Name="AddFolderButton">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="icon" Data="{StaticResource IconFolder}" Width="15" Height="15" />
+                  <TextBlock Text="Add folder" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- queue -->
+          <Grid IsVisible="{Binding HasItems}" RowDefinitions="Auto,*,Auto" Margin="18,16,18,16">
+            <Grid ColumnDefinitions="*,Auto" Margin="4,0,0,10">
+              <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <TextBlock Classes="h3" Text="Ready to shred" />
+                <Border Classes="pill"><TextBlock FontSize="12" Foreground="{DynamicResource TextSecondary}" Text="{Binding QueueSummary}" /></Border>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                <Button Classes="ghost" x:Name="AddMoreButton" Content="Add more" />
+                <Button Classes="ghost" Command="{Binding ClearCommand}" Content="Clear" />
+              </StackPanel>
+            </Grid>
+            <ItemsControl Grid.Row="1" ItemsSource="{Binding Items}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:QueueItem">
+                  <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Hairline}" BorderThickness="1"
+                          CornerRadius="6" Padding="14,10" Margin="0,0,0,6">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                      <Border Width="34" Height="34" CornerRadius="4" Background="{DynamicResource SurfaceSunken}">
+                        <Panel>
+                          <Path Classes="icon" Data="{StaticResource IconFolder}" IsVisible="{Binding IsFolder}" Width="16" Height="16" />
+                          <Path Classes="icon" Data="{StaticResource IconFile}" IsVisible="{Binding !IsFolder}" Width="16" Height="16" />
+                        </Panel>
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="muted" FontSize="12" Text="{Binding Location}" TextTrimming="PathSegmentEllipsis" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Detail}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                      <Button Grid.Column="3" Classes="icon" VerticalAlignment="Center" ToolTip.Tip="Remove from list"
+                              Command="{Binding $parent[ItemsControl].((vm:ShredViewModel)DataContext).RemoveCommand}"
+                              CommandParameter="{Binding}">
+                        <Path Classes="icon" Data="{StaticResource IconX}" />
+                      </Button>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <!-- Cloud-sync warning: the provider keeps its own copies -->
+            <Border Grid.Row="2" Background="{DynamicResource WarningSoft}" CornerRadius="4" Padding="14,10" Margin="0,4,0,0"
+                    IsVisible="{Binding HasSyncWarning}">
+              <Grid ColumnDefinitions="Auto,*">
+                <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{DynamicResource Warning}" Width="16" Height="16" VerticalAlignment="Top" Margin="0,1,12,0" />
+                <TextBlock Grid.Column="1" Classes="wrap" FontSize="12.5" Text="{Binding SyncWarning}" />
+              </Grid>
+            </Border>
+          </Grid>
+        </Panel>
+      </Border>
+
+      <!-- Running -->
+      <Border Classes="card" IsVisible="{Binding IsRunning}" Padding="28">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="title" Text="{Binding ProgressTitle}" />
+              <TextBlock Classes="muted" Text="{Binding ProgressDetail}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Stop" Command="{Binding CancelCommand}" VerticalAlignment="Center" />
+          </Grid>
+          <ProgressBar Value="{Binding Progress}" Maximum="100" />
+          <TextBlock Classes="muted" FontSize="12" Text="Keep the app open until it's done. Stopping leaves untouched files as they were." />
+        </StackPanel>
+      </Border>
+
+      <!-- Done -->
+      <Border Classes="card" IsVisible="{Binding IsDone}" Padding="28">
+        <StackPanel Spacing="16">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Border Width="44" Height="44" CornerRadius="22" Background="{DynamicResource SuccessSoft}" IsVisible="{Binding ResultOk}">
+              <Path Classes="icon" Data="{StaticResource IconCheck}" Stroke="{DynamicResource Success}" StrokeThickness="2.2" />
+            </Border>
+            <Border Width="44" Height="44" CornerRadius="22" Background="{DynamicResource WarningSoft}" IsVisible="{Binding !ResultOk}">
+              <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{DynamicResource Warning}" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="16,0" VerticalAlignment="Center" Spacing="3">
+              <TextBlock Classes="title" Text="{Binding ResultTitle}" />
+              <TextBlock Classes="muted" Text="{Binding ResultDetail}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button Grid.Column="2" Classes="primary" Content="Shred more" Command="{Binding ResetCommand}" VerticalAlignment="Center" />
+          </Grid>
+          <ScrollViewer IsVisible="{Binding HasIssues}" MaxHeight="220">
+            <ItemsControl ItemsSource="{Binding Issues}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:IssueRow">
+                  <Grid ColumnDefinitions="Auto,*" Margin="0,4">
+                    <Path Classes="icon" Data="{StaticResource IconAlert}" Width="14" Height="14" VerticalAlignment="Top" Margin="0,3,10,0"
+                          Stroke="{DynamicResource Warning}" />
+                    <StackPanel Grid.Column="1" Spacing="1">
+                      <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="Medium" TextTrimming="PathSegmentEllipsis" />
+                      <TextBlock Text="{Binding Message}" Classes="muted wrap" FontSize="12" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
+
+      <!-- Method picker -->
+      <StackPanel Spacing="12" IsVisible="{Binding !IsRunning}">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="caption" Text="SECURITY LEVEL" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="{Binding EstimateNote}" />
+        </Grid>
+        <Border Classes="card" Padding="8">
+          <ItemsControl ItemsSource="{Binding Methods}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:MethodOption">
+                <RadioButton Classes="level" GroupName="method" IsChecked="{Binding IsSelected}">
+                  <Grid ColumnDefinitions="64,250,*,Auto">
+                    <!-- strength bars -->
+                    <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                      <Border Classes="bar" Height="8" Classes.on="{Binding Bar1}" />
+                      <Border Classes="bar" Height="11" Classes.on="{Binding Bar2}" />
+                      <Border Classes="bar" Height="14" Classes.on="{Binding Bar3}" />
+                      <Border Classes="bar" Height="17" Classes.on="{Binding Bar4}" />
+                      <Border Classes="bar" Height="20" Classes.on="{Binding Bar5}" />
+                      <Border Classes="bar" Height="23" Classes.on="{Binding Bar6}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                      <StackPanel Orientation="Horizontal" Spacing="7">
+                        <TextBlock FontWeight="SemiBold"><Run Text="Level " /><Run Text="{Binding Level}" /><Run Text=" · " /><Run Text="{Binding LevelName}" /></TextBlock>
+                        <Border Classes="pill accent" Padding="6,0" IsVisible="{Binding IsRecommended}" VerticalAlignment="Center">
+                          <TextBlock Text="Recommended" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
+                        </Border>
+                      </StackPanel>
+                      <TextBlock Classes="muted" FontSize="12"><Run Text="{Binding Name}" /><Run Text=" · " /><Run Text="{Binding Passes}" /></TextBlock>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center" Margin="12,0">
+                      <TextBlock Classes="wrap" FontSize="12.5" Text="{Binding Protects}" />
+                      <TextBlock Classes="muted" FontSize="11.5" Text="{Binding Equivalent}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="3" Classes="muted" FontSize="12" Text="{Binding TimeFactor}" VerticalAlignment="Center" MinWidth="92" TextAlignment="Right" />
+                  </Grid>
+                </RadioButton>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+        <Border Classes="sunken">
+          <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+            <TextBlock Classes="muted wrap" FontSize="12" VerticalAlignment="Center"
+                       Text="Extras stack on any level: a final zero pass hides that a shredder was used; verification reads the result back from the disk." />
+            <CheckBox Grid.Column="1" Content="Finish with zeros" IsChecked="{Binding ZeroFinish}" Margin="16,0,0,0" />
+            <CheckBox Grid.Column="2" Content="Verify" IsChecked="{Binding Verify}" Margin="12,0,0,0" />
+          </Grid>
+        </Border>
+      </StackPanel>
+
+      <!-- Action bar -->
+      <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsIdle}">
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Path Classes="icon" Data="{StaticResource IconShield}" Width="16" Height="16" />
+          <TextBlock Classes="muted" Text="Verified overwrite · names scrubbed · nothing logged by name" VerticalAlignment="Center" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="primary" IsEnabled="{Binding HasItems}" Command="{Binding ShredCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="9">
+            <Path Classes="icon" Data="{StaticResource IconShred}" Width="16" Height="16" />
+            <TextBlock Text="{Binding ShredButtonText}" />
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <!-- Recent activity -->
+      <StackPanel Spacing="10" IsVisible="{Binding HasRecent}" Margin="0,8,0,0">
+        <TextBlock Classes="caption" Text="RECENT ACTIVITY" />
+        <Border Classes="card" Padding="6,4">
+          <ItemsControl ItemsSource="{Binding Recent}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ActivityRow">
+                <Grid ColumnDefinitions="*,Auto" Margin="14,10">
+                  <StackPanel Spacing="1">
+                    <TextBlock Text="{Binding Title}" FontWeight="Medium" />
+                    <TextBlock Classes="muted" FontSize="12" Text="{Binding Detail}" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="{Binding When}" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

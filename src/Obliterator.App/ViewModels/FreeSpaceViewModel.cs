@@ -66,34 +66,6 @@ public sealed partial class FreeSpaceViewModel : ObservableObject
         if (pick is not null) pick.IsSelected = true;
     }
 
-    /// <summary>A writable folder on the chosen volume for the temporary fill files.</summary>
-    private static string WorkFolderFor(string root)
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            // Prefer the user's home or tmp when they live on that mount (the mount root itself is
-            // usually not writable); otherwise the mount root. DriveInfo on Linux doesn't resolve the
-            // mount of an arbitrary path, so pick the longest mount point that contains the candidate.
-            string[] mounts;
-            try { mounts = DriveInfo.GetDrives().Select(d => d.RootDirectory.FullName).ToArray(); }
-            catch { return root; }
-            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            foreach (var candidate in new[] { home, "/var/tmp", "/tmp" })
-            {
-                if (string.IsNullOrEmpty(candidate) || !Directory.Exists(candidate)) continue;
-                string? mount = mounts
-                    .Where(m => candidate == m || candidate.StartsWith(m.TrimEnd('/') + "/", StringComparison.Ordinal))
-                    .MaxBy(m => m.Length);
-                if (mount == root) return candidate;
-            }
-            return root;
-        }
-        // On the system drive the root needs admin rights; use the temp folder there instead.
-        string temp = Path.GetTempPath();
-        if (string.Equals(Path.GetPathRoot(temp), root, StringComparison.OrdinalIgnoreCase)) return temp;
-        return root;
-    }
-
     [RelayCommand]
     private async Task StartAsync()
     {
@@ -120,7 +92,7 @@ public sealed partial class FreeSpaceViewModel : ObservableObject
                 Phase = $"{p.Phase} · {p.Fraction:P0}";
                 Detail = $"{Format.Bytes(p.BytesDone)} of {Format.Bytes(p.BytesTotal)}" + (p.BytesPerSecond > 0 ? $" · {Format.Rate(p.BytesPerSecond)}" : "");
             });
-            var (written, elapsed, cancelled) = await FreeSpaceWiper.WipeAsync(WorkFolderFor(drive.Root), progress, _cts.Token);
+            var (written, elapsed, cancelled) = await FreeSpaceWiper.WipeAsync(FreeSpaceWiper.WorkFolderFor(drive.Root), progress, _cts.Token);
             _services.Store.Record(new ActivityEntry
             {
                 WhenUtc = DateTime.UtcNow, Source = "Free space", Method = "Random fill", Files = 0, Bytes = 0, Seconds = elapsed.TotalSeconds,

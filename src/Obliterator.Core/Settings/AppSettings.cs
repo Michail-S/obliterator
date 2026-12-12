@@ -107,7 +107,7 @@ public sealed class SettingsStore
 {
     private readonly object _lock = new();
     public string Directory { get; }
-    private string SettingsPath => Path.Combine(Directory, "settings.json");
+    public string SettingsPath => Path.Combine(Directory, "settings.json");
     private string ActivityPath => Path.Combine(Directory, "activity.json");
 
     public AppSettings Settings { get; private set; }
@@ -132,16 +132,20 @@ public sealed class SettingsStore
         return Path.Combine(cfg, "obliterator");
     }
 
-    public void Save()
+    /// <returns>False if the file couldn't be written; the settings in memory keep the change either way.</returns>
+    public bool Save()
     {
-        lock (_lock) Write(SettingsPath, Settings, SettingsJsonContext.Default.AppSettings);
+        bool saved;
+        lock (_lock) saved = Write(SettingsPath, Settings, SettingsJsonContext.Default.AppSettings);
         Changed?.Invoke();
+        return saved;
     }
 
-    public void Update(Action<AppSettings> change)
+    /// <inheritdoc cref="Save"/>
+    public bool Update(Action<AppSettings> change)
     {
         lock (_lock) change(Settings);
-        Save();
+        return Save();
     }
 
     public void Record(ActivityEntry entry)
@@ -177,7 +181,7 @@ public sealed class SettingsStore
         catch { return null; }
     }
 
-    private static void Write<T>(string path, T value, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> info)
+    private static bool Write<T>(string path, T value, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> info)
     {
         string tmp = path + "." + Environment.ProcessId + ".tmp";
         try
@@ -185,10 +189,12 @@ public sealed class SettingsStore
             using (var s = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
                 JsonSerializer.Serialize(s, value, info);
             File.Move(tmp, path, overwrite: true);
+            return true;
         }
         catch
         {
             try { File.Delete(tmp); } catch { }
+            return false;
         }
     }
 }

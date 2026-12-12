@@ -3,7 +3,7 @@
   <!-- Shared by every project in the repository. -->
   <PropertyGroup>
     <!-- Release builds override this from the git tag: dotnet publish -p:Version=1.2.3 -->
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <Product>Obliterator</Product>
     <Authors>Obliterator contributors</Authors>
     <Copyright>Copyright © 2026 Obliterator contributors</Copyright>

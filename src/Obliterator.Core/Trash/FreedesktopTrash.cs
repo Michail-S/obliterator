@@ -28,18 +28,18 @@ public sealed class FreedesktopTrash : TrashBin
             try { uid = UnixNative.GetUid().ToString(CultureInfo.InvariantCulture); } catch { uid = ""; }
             if (uid.Length > 0)
             {
-                foreach (var mount in ReadMountPoints())
+                foreach (var (mount, fsType) in ReadMountPoints())
                 {
-                    string shared = Path.Combine(mount, ".Trash");
-                    // Spec: $topdir/.Trash must not be a symlink and must have the sticky bit.
-                    try
+                    if (!IsRemote(fsType))
                     {
-                        var di = new DirectoryInfo(shared);
-                        if (di.Exists && di.LinkTarget is null && di.UnixFileMode.HasFlag(UnixFileMode.StickyBit))
-                            AddIfNotLinked(roots, Path.Combine(shared, uid));
+                        AddMountTrash(roots, mount, uid);
+                        continue;
                     }
-                    catch { }
-                    AddIfNotLinked(roots, Path.Combine(mount, ".Trash-" + uid));
+                    // A dead NFS server or a hung FUSE daemon blocks every stat() on its mount, uninterruptibly.
+                    // Probe on another thread and skip the mount when it doesn't answer, instead of hanging.
+                    var found = new List<string>();
+                    var probe = Task.Run(() => AddMountTrash(found, mount, uid));
+                    if (probe.Wait(RemoteProbeTimeout)) roots.AddRange(found);
                 }
             }
         }
@@ -62,7 +62,32 @@ public sealed class FreedesktopTrash : TrashBin
         catch { }
     }
 
-    private static IEnumerable<string> ReadMountPoints()
+    private static readonly TimeSpan RemoteProbeTimeout = TimeSpan.FromSeconds(2);
+
+    private static readonly HashSet<string> RemoteFileSystems = new(StringComparer.Ordinal)
+    {
+        "nfs", "nfs4", "cifs", "smb3", "smbfs", "ncpfs", "afs", "ceph", "glusterfs", "lustre", "gpfs", "9p", "davfs", "fuse",
+    };
+
+    /// <summary>Network and FUSE file systems, whose mounts can stop answering.</summary>
+    internal static bool IsRemote(string fsType) =>
+        RemoteFileSystems.Contains(fsType) || fsType.StartsWith("fuse.", StringComparison.Ordinal);
+
+    private static void AddMountTrash(List<string> roots, string mount, string uid)
+    {
+        string shared = Path.Combine(mount, ".Trash");
+        // Spec: $topdir/.Trash must not be a symlink and must have the sticky bit.
+        try
+        {
+            var di = new DirectoryInfo(shared);
+            if (di.Exists && di.LinkTarget is null && di.UnixFileMode.HasFlag(UnixFileMode.StickyBit))
+                AddIfNotLinked(roots, Path.Combine(shared, uid));
+        }
+        catch { }
+        AddIfNotLinked(roots, Path.Combine(mount, ".Trash-" + uid));
+    }
+
+    private static IEnumerable<(string MountPoint, string FsType)> ReadMountPoints()
     {
         string[] lines;
         try { lines = File.ReadAllLines("/proc/self/mounts"); } catch { yield break; }
@@ -74,7 +99,7 @@ public sealed class FreedesktopTrash : TrashBin
             if (parts.Length < 3 || skip.Contains(parts[2])) continue;
             string mp = parts[1].Replace("\\040", " ").Replace("\\011", "\t").Replace("\\134", "\\");
             if (mp == "/" || mp.StartsWith("/proc") || mp.StartsWith("/sys") || mp.StartsWith("/dev") || mp.StartsWith("/snap")) continue;
-            yield return mp;
+            yield return (mp, parts[2]);
         }
     }
 

@@ -32,3 +32,23 @@ jobs:
 
       - name: Test
         run: dotnet test Obliterator.sln -c Release --no-build --logger "console;verbosity=normal"
+
+      # The CLI ships trimmed; a trim or AOT warning means something may be missing at run time, so it fails here.
+      - name: Publish the CLI
+        shell: bash
+        run: >
+          dotnet publish src/Obliterator.Cli/Obliterator.Cli.csproj -c Release
+          -r ${{ runner.os == 'Windows' && 'win-x64' || 'linux-x64' }}
+          -warnaserror -o cli
+
+      - name: Smoke-test the published CLI
+        shell: bash
+        env:
+          OBLITERATOR_CONFIG_DIR: ${{ runner.temp }}/obliterator-config
+        run: |
+          ./cli/obliterator-cli version
+          ./cli/obliterator-cli levels
+          ./cli/obliterator-cli doctor
+          echo "smoke test" > "$RUNNER_TEMP/smoke.txt"
+          ./cli/obliterator-cli shred --yes "$RUNNER_TEMP/smoke.txt"
+          test ! -e "$RUNNER_TEMP/smoke.txt"

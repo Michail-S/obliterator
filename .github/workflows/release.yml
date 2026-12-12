@@ -18,8 +18,14 @@ jobs:
         include:
           - os: windows-latest
             rid: win-x64
+            app: true
           - os: ubuntu-latest
             rid: linux-x64
+            app: true
+          # The desktop app has no arm64 build; the CLI is for servers too, where arm64 is common.
+          - os: ubuntu-latest
+            rid: linux-arm64
+            app: false
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -39,11 +45,20 @@ jobs:
         run: dotnet test Obliterator.sln -c Release
 
       - name: Publish
+        if: matrix.app
         run: >
           dotnet publish src/Obliterator.App/Obliterator.App.csproj
           -c Release -r ${{ matrix.rid }}
           -p:Version=${{ env.VERSION }}
           -o publish
+
+      - name: Publish the CLI
+        run: >
+          dotnet publish src/Obliterator.Cli/Obliterator.Cli.csproj
+          -c Release -r ${{ matrix.rid }}
+          -p:Version=${{ env.VERSION }}
+          -warnaserror
+          -o publish-cli
 
       - name: Package (Windows)
         if: matrix.rid == 'win-x64'
@@ -57,6 +72,19 @@ jobs:
           mkdir -p out
           chmod +x publish/Obliterator
           tar -czf "out/Obliterator-${VERSION}-linux-x64.tar.gz" -C publish Obliterator
+
+      - name: Package the CLI (Windows)
+        if: matrix.rid == 'win-x64'
+        run: |
+          mkdir -p out
+          cp publish-cli/obliterator-cli.exe "out/obliterator-cli-${VERSION}-windows-x64.exe"
+
+      - name: Package the CLI (Linux)
+        if: startsWith(matrix.rid, 'linux-')
+        run: |
+          mkdir -p out
+          chmod +x publish-cli/obliterator-cli
+          tar -czf "out/obliterator-cli-${VERSION}-${{ matrix.rid }}.tar.gz" -C publish-cli obliterator-cli
 
       - uses: actions/upload-artifact@v7
         with:
@@ -83,7 +111,7 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
           # The app shows the hash of the binary itself, so publish the unpacked Linux one too.
-          mkdir -p ../linux && tar -xzf ./*-linux-x64.tar.gz -C ../linux
+          mkdir -p ../linux && tar -xzf ./Obliterator-*-linux-x64.tar.gz -C ../linux
           echo "LINUX_SHA256=$(sha256sum ../linux/Obliterator | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
       - name: Create release
@@ -91,7 +119,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          notes="Preferences › About shows the SHA-256 of the running executable. Compare it with \`SHA256SUMS.txt\` (Windows), or for Linux with the unpacked binary: \`${LINUX_SHA256}\`."
+          notes="Preferences › About shows the SHA-256 of the running executable. Compare it with \`SHA256SUMS.txt\` (Windows), or for Linux with the unpacked binary: \`${LINUX_SHA256}\`.
+
+          \`obliterator-cli\` is the command-line version, for servers and terminals: an interactive menu, and every feature as a command. Builds for Windows x64 and Linux x64 and arm64."
           gh release create "$GITHUB_REF_NAME" out/* \
             --title "Obliterator ${GITHUB_REF_NAME#v}" \
             --notes "$notes" \

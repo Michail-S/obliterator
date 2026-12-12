@@ -179,7 +179,8 @@ public static class DriveScanner
         {
             try
             {
-                if (!d.IsReady || d.DriveType is not (DriveType.Fixed or DriveType.Removable)) continue;
+                // Type first: IsReady touches the volume, which can block for a long time on a dead network mount.
+                if (d.DriveType is not (DriveType.Fixed or DriveType.Removable) || !d.IsReady) continue;
                 if (VirtualFileSystems.Contains(d.DriveFormat)) continue;
                 string root = d.RootDirectory.FullName;
                 if (!OperatingSystem.IsWindows() && (root.StartsWith("/boot") || root.StartsWith("/snap") || root.StartsWith("/proc")

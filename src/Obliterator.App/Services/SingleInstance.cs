@@ -1,6 +1,6 @@
 using System.IO.Pipes;
-using System.Security.Cryptography;
 using System.Text;
+using Obliterator.Core;
 
 namespace Obliterator.App.Services;
 
@@ -11,9 +11,8 @@ namespace Obliterator.App.Services;
 /// </summary>
 internal sealed class SingleInstance : IDisposable
 {
-    private static readonly string Id = BuildId();
-    private static string MutexName => (OperatingSystem.IsWindows() ? @"Local\" : "") + "Obliterator-" + Id;
-    private static string PipeName => "Obliterator-" + Id;
+    private static string MutexName => UserScope.DesktopMutexName;
+    private static string PipeName => UserScope.DesktopPipeName;
 
     private readonly Mutex? _mutex;
     private CancellationTokenSource? _cts;
@@ -81,14 +80,6 @@ internal sealed class SingleInstance : IDisposable
     {
         _mutex = mutex;
         IsPrimary = primary;
-    }
-
-    private static string BuildId()
-    {
-        // Per-user name; hashed so the user name doesn't leak into a global object name.
-        string user = Environment.UserDomainName + "\\" + Environment.UserName;
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(user));
-        return Convert.ToHexString(hash, 0, 8);
     }
 
     public static SingleInstance Acquire()

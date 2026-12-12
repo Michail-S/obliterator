@@ -142,6 +142,14 @@ public sealed class TrashAutopilot : IDisposable
     private async Task RunAsync(IReadOnlyList<TrashItem> items)
     {
         await _runLock.WaitAsync(_cts.Token).ConfigureAwait(false);
+        // Another process (the desktop app and the command-line autopilot can both be running) is working on
+        // the bin right now. It handles these items; anything it leaves is picked up by the next sweep.
+        if (!TryLockRun(_store.Directory, out var processLock))
+        {
+            _runLock.Release();
+            return;
+        }
+        using var heldLock = processLock;
         BusyChanged?.Invoke(true);
         try
         {
@@ -164,6 +172,24 @@ public sealed class TrashAutopilot : IDisposable
             BusyChanged?.Invoke(false);
             _runLock.Release();
         }
+    }
+
+    /// <summary>
+    /// Takes the per-user lock that serialises autopilot runs across processes. Returns false only when another
+    /// process holds it; if the lock file can't be used at all, the run goes ahead unserialised rather than
+    /// never. The OS releases the lock when its holder exits, so a crash never leaves the bin locked.
+    /// </summary>
+    internal static bool TryLockRun(string settingsDirectory, out FileStream? held)
+    {
+        held = null;
+        try
+        {
+            held = new FileStream(Path.Combine(settingsDirectory, "autopilot.lock"), FileMode.OpenOrCreate,
+                FileAccess.ReadWrite, FileShare.None, 1, FileOptions.None);
+            return true;
+        }
+        catch (IOException ex) when (FileWiper.IsSharingViolation(ex)) { return false; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
     }
 
     public void Dispose()

@@ -166,6 +166,9 @@ internal static class Cli
               Obliterator cli empty-trash         shred everything in the trash / recycle bin  [--yes]
               Obliterator cli wipe-free <dir>     overwrite free space on that volume  [--yes]
               Obliterator cli methods             list erasure methods
+
+            For servers and terminals, obliterator-cli is a full command-line version
+            with an interactive menu. It is published next to this app's releases.
             """);
     }
 }

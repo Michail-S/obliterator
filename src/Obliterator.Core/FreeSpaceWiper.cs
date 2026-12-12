@@ -19,6 +19,34 @@ public static class FreeSpaceWiper
     private const int Chunk = 4 * 1024 * 1024;
     private const int MaxSmallFiles = 200_000;
 
+    /// <summary>A writable folder on the volume mounted at <paramref name="volumeRoot"/> for the temporary fill files.</summary>
+    public static string WorkFolderFor(string volumeRoot)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            // Prefer the user's home or tmp when they live on that mount (the mount root itself is
+            // usually not writable); otherwise the mount root. DriveInfo on Linux doesn't resolve the
+            // mount of an arbitrary path, so pick the longest mount point that contains the candidate.
+            string[] mounts;
+            try { mounts = DriveInfo.GetDrives().Select(d => d.RootDirectory.FullName).ToArray(); }
+            catch { return volumeRoot; }
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            foreach (var candidate in new[] { home, "/var/tmp", "/tmp" })
+            {
+                if (string.IsNullOrEmpty(candidate) || !Directory.Exists(candidate)) continue;
+                string? mount = mounts
+                    .Where(m => candidate == m || candidate.StartsWith(m.TrimEnd('/') + "/", StringComparison.Ordinal))
+                    .MaxBy(m => m.Length);
+                if (mount == volumeRoot) return candidate;
+            }
+            return volumeRoot;
+        }
+        // On the system drive the root needs admin rights; use the temp folder there instead.
+        string temp = Path.GetTempPath();
+        if (string.Equals(Path.GetPathRoot(temp), volumeRoot, StringComparison.OrdinalIgnoreCase)) return temp;
+        return volumeRoot;
+    }
+
     public static async Task<(long BytesWritten, TimeSpan Elapsed, bool Cancelled)> WipeAsync(
         string directoryOnVolume, IProgress<FreeSpaceProgress>? progress, CancellationToken ct)
     {

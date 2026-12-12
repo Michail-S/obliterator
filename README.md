@@ -33,7 +33,9 @@
   executable so you can compare it with the published release hash.
 - **Cloud-sync warning.** Shredding inside a OneDrive, Dropbox or Google Drive folder warns that the
   provider keeps its own copies.
-- **Command line** for scripts and automation.
+- **A command-line version for servers.** `obliterator-cli` brings every feature to SSH sessions and
+  machines without a desktop: an interactive menu with the logo and a system summary, and a
+  scriptable command for everything, including a trash autopilot that runs as a service.
 - **Private by design.** No telemetry and no network access. The activity log keeps counts and
   sizes only, never file names.
 
@@ -73,10 +75,11 @@ the PC, so they are deleted without being downloaded and overwritten.
 
 Get the latest build from the [Releases page](../../releases/latest).
 
-| Platform | File |
-| --- | --- |
-| Windows 10/11, x64 | `Obliterator-<version>-windows-x64.exe` (installs itself on first run) |
-| Linux, x64 | `Obliterator-<version>-linux-x64.tar.gz` |
+| Platform | Desktop app | Command line |
+| --- | --- | --- |
+| Windows 10/11, x64 | `Obliterator-<version>-windows-x64.exe` (installs itself on first run) | `obliterator-cli-<version>-windows-x64.exe` |
+| Linux, x64 | `Obliterator-<version>-linux-x64.tar.gz` | `obliterator-cli-<version>-linux-x64.tar.gz` |
+| Linux, arm64 | | `obliterator-cli-<version>-linux-arm64.tar.gz` |
 
 **Windows:** run the `.exe`. It isn't code-signed, so SmartScreen may warn the first time; choose
 *More info* → *Run anyway*. The first thing it asks is whether to install: that copies it to
@@ -106,7 +109,143 @@ Each release lists the SHA-256 of every file in `SHA256SUMS.txt`, plus the hash 
 Linux binary in the release notes. *Preferences › About* shows the SHA-256 of the executable that
 is actually running, so you can compare the two.
 
-## Command line
+## Command-line version
+
+`obliterator-cli` is a separate, self-contained executable for servers and terminals. It needs no
+desktop, no .NET installation and no network, and it shares preferences and the activity log with
+the desktop app.
+
+Run it without arguments to open the interactive menu: the logo with a summary of the system
+(security level, trash contents, disk, engine status), then menus for everything the desktop app
+does. Shredding has a file browser with marking, filtering and a go-to prompt with Tab completion,
+and every destructive step shows what it will do and asks first (unless you turn that off in
+Preferences).
+
+| Keys | |
+| --- | --- |
+| `↑` `↓` or `j` `k` | move |
+| `Enter` or `→`, `1`-`9` | choose |
+| `Esc` or `←` | back |
+| `Space` | mark (in lists and the file browser) |
+| `/` `.` `:` `d` | file browser: filter, show hidden files, go to a path, done |
+| `?` | help |
+| `Ctrl+C` | quit, or stop a running shred between writes |
+
+It draws with Unicode and colour where the terminal supports them, with simpler characters on the
+Linux console and the classic Windows console, and in plain ASCII on dumb terminals and non-UTF-8
+locales (or with `--ascii`). The layout follows the window size.
+
+### Installing
+
+**Linux:**
+
+```sh
+tar -xzf obliterator-cli-*-linux-x64.tar.gz        # or linux-arm64
+sudo install -m 755 obliterator-cli /usr/local/bin/
+obliterator-cli
+```
+
+To install it for your user only, use `install -D -m 755 obliterator-cli ~/.local/bin/obliterator-cli`
+instead.
+
+**Windows:** rename the download to `obliterator-cli.exe` and put it in a folder on your `PATH`.
+
+### Commands
+
+Everything in the menu is also a command:
+
+```text
+obliterator-cli                       open the interactive menu
+obliterator-cli shred <path>...       overwrite files and folders, then delete them
+obliterator-cli trash [list]          show what's in the trash / Recycle Bin
+obliterator-cli trash empty           shred everything in it (--older-than 7d for older items only)
+obliterator-cli wipe-free [folder]    overwrite a drive's free space
+obliterator-cli autopilot [status]    show what the trash autopilot does
+obliterator-cli autopilot set <mode>  off, instant, older-than <age> or every <interval>
+obliterator-cli autopilot run         run the autopilot (for services, cron and scheduled tasks)
+obliterator-cli config [list|get|set] show or change the preferences
+obliterator-cli levels | drives | doctor | activity | info | version
+obliterator-cli help [command]        options and examples for each command
+```
+
+```sh
+obliterator-cli shred report.pdf ~/old-project
+obliterator-cli shred -m strong --dry-run /srv/exports     # show what would go, change nothing
+obliterator-cli trash empty --older-than 30d --yes
+obliterator-cli config set method strong
+```
+
+Security levels are given as `-m 1` to `-m 6`, a level name (`quick`, `standard`, `strong`, ...) or a
+method id. Drive roots, system folders and your home folder itself are always refused, and links
+are removed without touching what they point to.
+
+### Running the trash autopilot on a server
+
+On Linux the trash is the standard one in `~/.local/share/Trash`, which file managers, `gio trash`
+and `trash-cli` use (`rm` bypasses it). Choose what the autopilot does, then run it as a service:
+
+```sh
+obliterator-cli autopilot set older-than 7d
+```
+
+```ini
+# ~/.config/systemd/user/obliterator-autopilot.service
+[Unit]
+Description=Obliterator trash autopilot
+
+[Service]
+ExecStart=/usr/local/bin/obliterator-cli autopilot run
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+```
+
+```sh
+systemctl --user enable --now obliterator-autopilot
+loginctl enable-linger "$USER"                        # keep it running while you are logged out
+journalctl --user -u obliterator-autopilot            # what it shredded, and when
+```
+
+It picks up setting changes without a restart, and on `systemctl stop` it stops between writes
+and logs what it was working on. For cron or the Windows Task Scheduler, `autopilot run --once` applies the
+setting a single time and exits; a plain command works too:
+
+```sh
+0 3 * * * /usr/local/bin/obliterator-cli trash empty --older-than 7d --yes --quiet
+```
+
+```powershell
+schtasks /Create /TN "Obliterator autopilot" /SC HOURLY /TR "C:\Tools\obliterator-cli.exe autopilot run --once"
+```
+
+`autopilot run` refuses to start while the desktop app is running, because the app already does
+the same job; `--force` overrides that.
+
+### Scripting
+
+Without a terminal (cron, pipes, CI), nothing is ever asked: destructive commands need `--yes`
+and otherwise stop with exit code 3. `--json` prints machine-readable results, `--quiet` prints
+only errors, and `--dry-run` shows what would be shredded. Output that isn't a terminal is plain
+text, without colour or redraws.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | done |
+| 1 | failed (for example, some items couldn't be shredded) |
+| 2 | usage error |
+| 3 | not confirmed (no `--yes`, or the answer was no) |
+| 130 | interrupted (Ctrl+C) |
+
+| Environment | |
+| --- | --- |
+| `OBLITERATOR_CONFIG_DIR` | keep preferences and the activity log in this folder instead of the desktop app's |
+| `NO_COLOR` / `FORCE_COLOR` | turn colour off / on (`--color auto\|always\|never` on the command line) |
+| `OBLITERATOR_ASCII=1` | draw with plain ASCII characters only (`--ascii`) |
+
+## Desktop app command line
+
+The desktop app has a smaller command line of its own:
 
 ```text
 Obliterator                         open the app
@@ -130,7 +269,7 @@ run it with `start /wait` in Command Prompt or pipe it into `Out-Host` in PowerS
 
 | | Windows | Linux |
 | --- | --- | --- |
-| Settings and activity log | `%APPDATA%\Obliterator` | `~/.config/obliterator` (or `$XDG_CONFIG_HOME`) |
+| Settings and activity log (shared by the app and `obliterator-cli`) | `%APPDATA%\Obliterator` | `~/.config/obliterator` (or `$XDG_CONFIG_HOME`) |
 | Installed copy | `%LOCALAPPDATA%\Programs\Obliterator` | `~/.local/bin/obliterator` |
 
 To uninstall, use *Settings › Apps* on Windows, or run `Obliterator --uninstall` on either
@@ -157,6 +296,7 @@ Self-contained single-file executables, as published in the releases:
 ```sh
 dotnet publish src/Obliterator.App -c Release -r win-x64   -o dist/windows
 dotnet publish src/Obliterator.App -c Release -r linux-x64 -o dist/linux
+dotnet publish src/Obliterator.Cli -c Release -r linux-x64 -o dist/cli    # also win-x64, linux-arm64
 ```
 
 The icons in `src/Obliterator.App/Assets` are generated from the same code that draws the in-app
@@ -169,14 +309,16 @@ logo. After changing `Views/LogoRenderer.cs`, regenerate them on Windows with
 | --- | --- |
 | `src/Obliterator.Core` | Shredding engine: overwrite passes, verification, renaming, free-space wipe, Recycle Bin / Trash access, shell integration, settings. No UI dependencies. |
 | `src/Obliterator.App` | Avalonia desktop app, tray icon, context-menu handler and command line. |
+| `src/Obliterator.Cli` | `obliterator-cli`: the command-line version, with its own small terminal UI toolkit (no dependencies). |
 | `tests/Obliterator.Tests` | xUnit tests for the engine. |
+| `tests/Obliterator.Cli.Tests` | xUnit tests for the CLI, including the interactive menus, driven on a virtual terminal. |
 | `.github/workflows` | CI (build and test on Windows and Linux) and the release pipeline. |
 
 ## Releases
 
 Releases are built by GitHub Actions (`.github/workflows/release.yml`). Pushing a version tag
-runs the tests, builds both platforms, and publishes a GitHub release with the executables and
-their checksums:
+runs the tests, builds the desktop app for Windows and Linux and the CLI for Windows x64 and
+Linux x64 and arm64, and publishes a GitHub release with the executables and their checksums:
 
 ```sh
 git tag v1.0.0

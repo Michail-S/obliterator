@@ -41,7 +41,8 @@ public sealed class WindowsRecycleBin : TrashBin
         foreach (var d in drives)
         {
             bool ok;
-            try { ok = d.IsReady && d.DriveType is DriveType.Fixed or DriveType.Removable; } catch { ok = false; }
+            // Type first: IsReady touches the volume, which can stall on a disconnected network drive.
+            try { ok = d.DriveType is (DriveType.Fixed or DriveType.Removable) && d.IsReady; } catch { ok = false; }
             if (ok) yield return d.RootDirectory.FullName;
         }
     }
